@@ -10,14 +10,20 @@ import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/home_b
 import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/section_header.dart';
 
 class HomeScreen extends StatelessWidget {
-  const HomeScreen({super.key});
+  final String userName;
+
+  const HomeScreen({
+    super.key,
+    required this.userName,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey[50],
 
-      appBar: const HomeAppBar(),
+      // ⬇️ AHORA EL APPBAR SOLO RECIBE EL NOMBRE DEL USUARIO
+      appBar: HomeAppBar(userName: userName),
 
       body: SingleChildScrollView(
         child: Column(
@@ -49,3 +55,4 @@ class HomeScreen extends StatelessWidget {
     );
   }
 }
+

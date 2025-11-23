@@ -1,14 +1,28 @@
 import 'package:flutter/material.dart';
 
-// Este es el estado que manejará el Login (Requerimiento 1)
 class AuthProvider extends ChangeNotifier {
-  bool _isAuthenticated = false; // Estado inicial: no logueado
-  
-  bool get isAuthenticated => _isAuthenticated;
+  bool _isAuthenticated = false;
+  String _userName = "";  // ← Agregado
 
-  // Función temporal para probar que el provider funciona
-  void login() {
+  bool get isAuthenticated => _isAuthenticated;
+  String get userName => _userName; // ← Agregado
+
+  // Login simulado
+  Future<bool> login(String email, String password) async {
+    // Aquí puedes agregar validaciones reales si quieres
     _isAuthenticated = true;
-    notifyListeners(); // Notifica a las vistas que algo cambió
+
+    // Simulamos guardar nombre basado en el email
+    _userName = email.split('@')[0]; 
+
+    notifyListeners();
+    return true;
+  }
+
+  void logout() {
+    _isAuthenticated = false;
+    _userName = "";
+    notifyListeners();
   }
 }
+
