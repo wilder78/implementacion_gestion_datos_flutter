@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:implementacion_gestion_datos_flutter/widgets/product_card.dart'; // Reutilizamos ProductCard
+import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/product_card.dart'; // Reutilizamos ProductCard
 
 class NewProductsCarousel extends StatelessWidget {
   const NewProductsCarousel({super.key});

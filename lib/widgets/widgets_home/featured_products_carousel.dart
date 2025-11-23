@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:implementacion_gestion_datos_flutter/widgets/product_card.dart'; // Importamos el nuevo widget
+import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/product_card.dart'; // Importamos el nuevo widget
 
 class FeaturedProductsCarousel extends StatelessWidget {
   const FeaturedProductsCarousel({super.key});

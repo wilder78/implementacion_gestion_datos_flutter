@@ -12,10 +12,10 @@ class BrandsCarousel extends StatelessWidget {
     {'name': 'YAMAHA', 'color': Color(0xFF0033A0)},
     {'name': 'HONDA', 'color': Color(0xFFCC0000)},
     {'name': 'SUZUKI', 'color': Color(0xFF004B87)},
-    {'name': 'KAWASAKI', 'color': Color(0xFF6BBE45)},
+    {'name': 'AKT', 'color': Color(0xFF6BBE45)},
     {'name': 'KTM', 'color': Color(0xFFFF6600)},
-    {'name': 'BMW', 'color': Color(0xFF0066B1)},
-    {'name': 'DUCATI', 'color': Color(0xFFCC0000)},
+    {'name': 'TVS', 'color': Color(0xFF0066B1)},
+    {'name': 'HERO', 'color': Color(0xFFCC0000)},
     {'name': 'BAJAJ', 'color': Color(0xFF1E3A8A)},
   ];
 

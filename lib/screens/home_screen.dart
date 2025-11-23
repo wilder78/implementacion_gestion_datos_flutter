@@ -1,13 +1,13 @@
 import 'package:flutter/material.dart';
-import 'package:implementacion_gestion_datos_flutter/widgets/home_app_bar.dart';
-import 'package:implementacion_gestion_datos_flutter/widgets/home_search_bar.dart';
-import 'package:implementacion_gestion_datos_flutter/widgets/home_promo_banner.dart';
-import 'package:implementacion_gestion_datos_flutter/widgets/home_categories.dart';
-import 'package:implementacion_gestion_datos_flutter/widgets/featured_products_carousel.dart';
-import 'package:implementacion_gestion_datos_flutter/widgets/new_products_carousel.dart';
-import 'package:implementacion_gestion_datos_flutter/widgets/brands_carousel.dart';
-import 'package:implementacion_gestion_datos_flutter/widgets/home_bottom_nav.dart';
-import 'package:implementacion_gestion_datos_flutter/widgets/section_header.dart';
+import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/home_app_bar.dart';
+import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/home_search_bar.dart';
+import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/home_promo_banner.dart';
+import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/home_categories.dart';
+import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/featured_products_carousel.dart';
+import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/new_products_carousel.dart';
+import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/brands_carousel.dart';
+import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/home_bottom_nav.dart';
+import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/section_header.dart';
 
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
