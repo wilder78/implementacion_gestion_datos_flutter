@@ -27,3 +27,4 @@ flutter:
   # Aquí agregaremos las imagenes mock de los productos carousel etc.
   assets:
     - assets/images/logoMms.png
+    - assets/brands/

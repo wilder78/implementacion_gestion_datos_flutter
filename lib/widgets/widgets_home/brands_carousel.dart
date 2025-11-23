@@ -1,22 +1,17 @@
-// ===============================================
-// OPCIÓN 2: Crea el archivo widgets/brands_carousel.dart
-// ===============================================
-
 import 'package:flutter/material.dart';
 
 class BrandsCarousel extends StatelessWidget {
   const BrandsCarousel({super.key});
 
-  // Lista de marcas (puedes agregar más o cargar desde API)
   static const List<Map<String, dynamic>> brands = [
-    {'name': 'YAMAHA', 'color': Color(0xFF0033A0)},
-    {'name': 'HONDA', 'color': Color(0xFFCC0000)},
-    {'name': 'SUZUKI', 'color': Color(0xFF004B87)},
-    {'name': 'AKT', 'color': Color(0xFF6BBE45)},
-    {'name': 'KTM', 'color': Color(0xFFFF6600)},
-    {'name': 'TVS', 'color': Color(0xFF0066B1)},
-    {'name': 'HERO', 'color': Color(0xFFCC0000)},
-    {'name': 'BAJAJ', 'color': Color(0xFF1E3A8A)},
+    {'name': 'nmax-155', 'color': Color(0xFF0033A0)},
+    {'name': 'discovery', 'color': Color(0xFFCC0000)},
+    {'name': 'ax4-110', 'color': Color(0xFF004B87)},
+    {'name': 'nkd-125', 'color': Color(0xFF6BBE45)},
+    {'name': 'xtz-150', 'color': Color(0xFFFF6600)},
+    {'name': 'tvs-apache', 'color': Color(0xFF0066B1)},
+    {'name': 'eco-deluxe', 'color': Color(0xFFCC0000)},
+    {'name': 'boxer-ct-100', 'color': Color(0xFF1E3A8A)},
   ];
 
   @override
@@ -32,9 +27,7 @@ class BrandsCarousel extends StatelessWidget {
           return _buildBrandCard(
             name: brand['name'],
             color: brand['color'],
-            onTap: () {
-              debugPrint('Seleccionaste: ${brand['name']}');
-            },
+            onTap: () => debugPrint('Seleccionaste: ${brand['name']}'),
           );
         },
       ),
@@ -46,73 +39,38 @@ class BrandsCarousel extends StatelessWidget {
     required Color color,
     required VoidCallback onTap,
   }) {
+    final String assetPath = 'assets/brands/${name.toLowerCase()}.png';
+
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        width: 100,
-        margin: const EdgeInsets.symmetric(horizontal: 6),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              color.withOpacity(0.9),
-              color.withOpacity(0.7),
-            ],
+        margin: const EdgeInsets.symmetric(horizontal: 8),
+        child: AspectRatio(
+          aspectRatio: 1,
+          child: ClipOval(
+            child: Image.asset(
+              assetPath,
+              fit: BoxFit.contain,
+              errorBuilder: (_, __, ___) => Container(
+                decoration: BoxDecoration(
+                  color: Colors.grey.shade300,
+                  shape: BoxShape.circle,
+                ),
+                child: Center(
+                  child: Text(
+                    name.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 10,
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
-          borderRadius: BorderRadius.circular(16),
-          boxShadow: [
-            BoxShadow(
-              color: color.withOpacity(0.3),
-              blurRadius: 8,
-              offset: const Offset(0, 4),
-            ),
-          ],
-        ),
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            // Icono placeholder (reemplaza con Image.asset para logos reales)
-            Container(
-              padding: const EdgeInsets.all(8),
-              decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
-                shape: BoxShape.circle,
-              ),
-              child: const Icon(
-                Icons.two_wheeler,
-                color: Colors.white,
-                size: 24,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              name,
-              style: const TextStyle(
-                color: Colors.white,
-                fontWeight: FontWeight.bold,
-                fontSize: 11,
-                letterSpacing: 0.5,
-              ),
-            ),
-          ],
         ),
       ),
     );
   }
 }
-
-
-// ===============================================
-// OPCIÓN AVANZADA: Con logos de imagen reales
-// ===============================================
-
-// Reemplaza el Icon por:
-// Image.asset(
-//   'assets/brands/${name.toLowerCase()}.png',
-//   width: 40,
-//   height: 40,
-//   color: Colors.white,
-// ),
-
-// Y agrega las imágenes en tu carpeta assets/brands/
