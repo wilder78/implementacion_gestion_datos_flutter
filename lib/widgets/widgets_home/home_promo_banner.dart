@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-class PromoBanner extends StatelessWidget {
-  const PromoBanner({super.key});
+class HomePromoBanner extends StatelessWidget {
+  const HomePromoBanner({super.key});
 
   @override
   Widget build(BuildContext context) {
