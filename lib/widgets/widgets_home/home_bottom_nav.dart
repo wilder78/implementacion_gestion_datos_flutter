@@ -119,10 +119,10 @@ class _HomeBottomNavState extends State<HomeBottomNav> {
   @override
   Widget build(BuildContext context) {
     return BottomNavigationBar(
-      currentIndex: _currentIndex,   // 🔥 NECESARIO
+      currentIndex: _currentIndex, 
       selectedItemColor: Colors.orange[700],
       unselectedItemColor: Colors.grey,
-      type: BottomNavigationBarType.fixed, // 🔥 IMPORTANTE
+      type: BottomNavigationBarType.fixed, 
 
       onTap: (index) {
         // INICIO

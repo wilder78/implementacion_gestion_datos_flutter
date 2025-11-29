@@ -30,7 +30,6 @@ class NewProductsCarousel extends StatelessWidget {
       'image': 'assets/casco.jpg',
       'isOffer': true,
     },
-    // Añade más productos nuevos aquí si lo deseas
   ];
 
   @override

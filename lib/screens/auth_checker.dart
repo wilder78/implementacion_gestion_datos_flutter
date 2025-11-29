@@ -13,7 +13,7 @@ class AuthChecker extends StatelessWidget {
       builder: (context, auth, child) {
         if (auth.isAuthenticated) {
           return HomeScreen(
-            userName: auth.userName,  // ← Ya existe
+            userName: auth.userName,
           );
         } else {
           return const LoginScreen();

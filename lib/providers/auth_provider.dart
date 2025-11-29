@@ -2,14 +2,13 @@ import 'package:flutter/material.dart';
 
 class AuthProvider extends ChangeNotifier {
   bool _isAuthenticated = false;
-  String _userName = "";  // ← Agregado
+  String _userName = "";
 
   bool get isAuthenticated => _isAuthenticated;
   String get userName => _userName; // ← Agregado
 
   // Login simulado
   Future<bool> login(String email, String password) async {
-    // Aquí puedes agregar validaciones reales si quieres
     _isAuthenticated = true;
 
     // Simulamos guardar nombre basado en el email
