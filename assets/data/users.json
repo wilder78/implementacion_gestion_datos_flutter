@@ -1,0 +1,38 @@
+[
+  {
+    "id": "user_001",
+    "nombre": "Elena García",
+    "email": "elena.garcia@example.com",
+    "password": "hashed_password_1"
+  },
+  {
+    "id": "user_002",
+    "nombre": "Javier Torres",
+    "email": "javier.torres@example.com",
+    "password": "hashed_password_2"
+  },
+  {
+    "id": "user_003",
+    "nombre": "Ana Mendoza",
+    "email": "ana.mendoza@example.com",
+    "password": "hashed_password_3"
+  },
+  {
+    "id": "user_004",
+    "nombre": "Luis Ramirez",
+    "email": "luis.ramirez@example.com",
+    "password": "hashed_password_4"
+  },
+  {
+    "id": "user_005",
+    "nombre": "Sofía Castro",
+    "email": "sofia.castro@example.com",
+    "password": "hashed_password_5"
+  },
+  {
+    "id": "user_006",
+    "nombre": "Mauricio Serna",
+    "email": "mauricio.serna@gmail.com",
+    "password": "mao271078"
+  }
+]

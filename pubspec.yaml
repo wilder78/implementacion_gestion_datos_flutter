@@ -33,3 +33,4 @@ flutter:
     - assets/brands/
     - assets/data/products.json
     - assets/images/spare-parts/
+    - assets/data/users.json

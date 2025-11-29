@@ -25,7 +25,7 @@ Future<String> saveOrderPdf(List<Map<String, dynamic>> items) async {
             // ═══════════════════════════════════════
             pw.Center(
               child: pw.Text(
-                "📋 Resumen de Pedido",
+                "Resumen de Pedido",
                 style: pw.TextStyle(
                   fontSize: 24,
                   fontWeight: pw.FontWeight.bold,
