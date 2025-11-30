@@ -14,17 +14,13 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
   @override
   Widget build(BuildContext context) {
     final authProvider = Provider.of<AuthProvider>(context, listen: false);
-
-    // Escucha en tiempo real del carrito
     final cart = Provider.of<CartProvider>(context);
 
     return AppBar(
       backgroundColor: Colors.orange[700],
       elevation: 2,
-
       title: Row(
         children: [
-          // Logo circular
           Container(
             width: 40,
             height: 40,
@@ -47,10 +43,7 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
               ),
             ),
           ),
-
           const SizedBox(width: 12),
-
-          // Título + nombre
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -70,15 +63,11 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
           ),
         ],
       ),
-
       actions: [
-        // Notificaciones
         IconButton(
           icon: const Badge(child: Icon(Icons.notifications_outlined)),
           onPressed: () {},
         ),
-
-        // Logout
         IconButton(
           icon: const Icon(Icons.logout_outlined),
           tooltip: 'Cerrar Sesión',
@@ -115,15 +104,12 @@ class HomeAppBar extends StatelessWidget implements PreferredSizeWidget {
             }
           },
         ),
-
-        // Carrito con contador REAL
         IconButton(
           icon: Badge(
-            label: Text('${cart.totalItems}'), // ← contador dinámico
+            label: Text('${cart.totalItems}'),
             child: const Icon(Icons.shopping_cart_outlined),
           ),
           onPressed: () {
-            // ← NAVEGAR A PANTALLA DEL CARRITO
             Navigator.push(
               context,
               MaterialPageRoute(builder: (context) => const CartScreen()),

@@ -25,7 +25,7 @@ class LogoHeader extends StatelessWidget {
       ),
       child: ClipOval(
         child: Image.asset(
-          'assets/images/logoMms.png', // Asegúrate de tener esta imagen en tu carpeta assets
+          'assets/images/logoMms.png',
           fit: BoxFit.cover,
         ),
       ),

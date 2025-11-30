@@ -4,7 +4,6 @@ import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/produc
 class NewProductsCarousel extends StatelessWidget {
   const NewProductsCarousel({super.key});
 
-  // Datos específicos para la sección de Productos Nuevos
   final List<Map<String, dynamic>> newProducts = const [
     {
       'title': 'Bujía Iridium',
@@ -34,9 +33,7 @@ class NewProductsCarousel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // La estructura del carrusel es la misma
     return SizedBox(
-      // Mantenemos la misma altura para la consistencia visual
       height: 260.0,
       child: ListView.builder(
         scrollDirection: Axis.horizontal,
@@ -49,7 +46,6 @@ class NewProductsCarousel extends StatelessWidget {
             padding: const EdgeInsets.only(right: 16.0),
             child: SizedBox(
               width: 160.0,
-              // Usamos el ProductCard centralizado
               child: ProductCard(
                 title: product['title'],
                 price: product['price'],

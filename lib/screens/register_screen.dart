@@ -18,28 +18,25 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final TextEditingController nameController = TextEditingController();
   final TextEditingController emailController = TextEditingController();
   final TextEditingController passwordController = TextEditingController();
-  final TextEditingController confirmPasswordController = TextEditingController();
+  final TextEditingController confirmPasswordController =
+      TextEditingController();
 
   bool _obscurePassword = true;
   bool _obscureConfirm = true;
   bool _isLoading = false;
 
-  // ✅ FUNCIÓN CORREGIDA: Obtiene el archivo users.json
   Future<File> _getLocalFile() async {
     final directory = await getApplicationDocumentsDirectory();
     final path = directory.path;
     final File localFile = File('$path/users.json');
 
-    // Copia inicial desde assets si no existe
     if (!await localFile.exists()) {
       try {
-        // ✅ CORRECCIÓN: Usar rootBundle en lugar de DefaultAssetBundle.of(context)
-        final String data = await rootBundle.loadString('assets/data/users.json');
+        final String data = await rootBundle.loadString(
+          'assets/data/users.json',
+        );
         await localFile.writeAsString(data);
-        print('✅ Archivo users.json creado desde assets');
       } catch (e) {
-        // Si no existe el archivo en assets, crear uno vacío
-        print('⚠️ No se encontró assets/data/users.json, creando archivo vacío');
         await localFile.writeAsString('[]');
       }
     }
@@ -47,14 +44,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
     return localFile;
   }
 
-  // ✅ FUNCIÓN MEJORADA: Registrar nuevo usuario
   Future<void> _registerUser() async {
-    // Validar formulario
-    if (!_formKey.currentState!.validate()) {
-      return;
-    }
+    if (!_formKey.currentState!.validate()) return;
 
-    // Mostrar indicador de carga
     setState(() => _isLoading = true);
 
     try {
@@ -62,22 +54,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final String email = emailController.text.trim();
       final String password = passwordController.text.trim();
 
-      // Obtener archivo
       final File file = await _getLocalFile();
 
-      // Leer usuarios existentes
       List<dynamic> users = [];
       try {
         final String contents = await file.readAsString();
-        if (contents.isNotEmpty) {
-          users = json.decode(contents);
-        }
+        if (contents.isNotEmpty) users = json.decode(contents);
       } catch (e) {
-        print('⚠️ Error al leer archivo: $e');
         users = [];
       }
 
-      // Validar si el email ya existe
       if (users.any((u) => u['email'] == email)) {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
@@ -90,10 +76,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
         return;
       }
 
-      // Crear id automático
-      final String newId = "user_${(users.length + 1).toString().padLeft(3, '0')}";
+      final String newId =
+          "user_${(users.length + 1).toString().padLeft(3, '0')}";
 
-      // Nuevo usuario
       final newUser = {
         "id": newId,
         "nombre": name,
@@ -103,14 +88,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
       users.add(newUser);
 
-      // Guardar archivo con formato bonito
       await file.writeAsString(
         const JsonEncoder.withIndent('  ').convert(users),
       );
 
-      print('✅ Usuario registrado: $newId - $email');
-
-      // Mostrar mensaje de éxito
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -118,12 +99,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
             backgroundColor: Colors.green,
           ),
         );
-
-        // Volver a la pantalla anterior
         Navigator.pop(context);
       }
     } catch (e) {
-      print('❌ Error al registrar usuario: $e');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -133,7 +111,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         );
       }
     } finally {
-      // Ocultar indicador de carga
       if (mounted) {
         setState(() => _isLoading = false);
       }
@@ -168,8 +145,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 style: TextStyle(fontSize: 25, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 20),
-
-              // Nombre
               TextFormField(
                 controller: nameController,
                 decoration: const InputDecoration(
@@ -181,8 +156,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     value!.isEmpty ? "Ingresa tu nombre" : null,
               ),
               const SizedBox(height: 15),
-
-              // Email
               TextFormField(
                 controller: emailController,
                 keyboardType: TextInputType.emailAddress,
@@ -202,8 +175,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 },
               ),
               const SizedBox(height: 15),
-
-              // Contraseña
               TextFormField(
                 controller: passwordController,
                 obscureText: _obscurePassword,
@@ -222,12 +193,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     },
                   ),
                 ),
-                validator: (value) =>
-                    value!.length < 4 ? "Debe tener al menos 4 caracteres" : null,
+                validator: (value) => value!.length < 4
+                    ? "Debe tener al menos 4 caracteres"
+                    : null,
               ),
               const SizedBox(height: 15),
-
-              // Confirmar contraseña
               TextFormField(
                 controller: confirmPasswordController,
                 obscureText: _obscureConfirm,
@@ -254,8 +224,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 },
               ),
               const SizedBox(height: 25),
-
-              // Botón registrar
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton(
@@ -271,7 +239,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
                       : const Text(

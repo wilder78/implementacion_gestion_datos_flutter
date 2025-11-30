@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
-// 1. Importar la pantalla de destino (ajusta la ruta según tu estructura)
-import '../../../screens/product_list_screen.dart'; 
+import '../../../screens/product_list_screen.dart';
 
-/// Modelo de datos para una Categoría
 class CategoryModel {
   final String title;
   final IconData icon;
@@ -18,37 +16,15 @@ class CategoryModel {
 class HomeCategories extends StatelessWidget {
   const HomeCategories({super.key});
 
-  // Lista de datos mock para las categorías
   static const List<CategoryModel> _categories = [
-    CategoryModel(
-      title: 'Repuestos',
-      icon: Icons.engineering,
-      color: Colors.blue,
-    ),
+    CategoryModel(title: 'Repuestos', icon: Icons.engineering, color: Colors.blue),
     CategoryModel(title: 'Frenos', icon: Icons.disc_full, color: Colors.red),
-    CategoryModel(
-      title: 'Transmisión',
-      icon: Icons.settings,
-      color: Colors.green,
-    ),
-    CategoryModel(
-      title: 'Eléctrico',
-      icon: Icons.electric_bolt,
-      color: Colors.amber,
-    ),
-    CategoryModel(
-      title: 'Lubricantes',
-      icon: Icons.oil_barrel,
-      color: Color(0xFF0D47A1), // Colors.blue[900]
-    ),
-    CategoryModel(
-      title: 'Accesorios',
-      icon: Icons.directions_bike,
-      color: Colors.purple,
-    ),
+    CategoryModel(title: 'Transmisión', icon: Icons.settings, color: Colors.green),
+    CategoryModel(title: 'Eléctrico', icon: Icons.electric_bolt, color: Colors.amber),
+    CategoryModel(title: 'Lubricantes', icon: Icons.oil_barrel, color: Color(0xFF0D47A1)),
+    CategoryModel(title: 'Accesorios', icon: Icons.directions_bike, color: Colors.purple),
   ];
 
-  // Lógica del header (reemplazando _buildSectionHeader)
   Widget _buildSectionHeader(String title, {VoidCallback? onPressed}) {
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 16),
@@ -75,16 +51,14 @@ class HomeCategories extends StatelessWidget {
     );
   }
 
-  // 2. Modificación: Recibe el Context para la navegación
-  Widget _buildCategoryItem(BuildContext context, CategoryModel category) { 
+  Widget _buildCategoryItem(BuildContext context, CategoryModel category) {
     return GestureDetector(
       onTap: () {
-        // Lógica de navegación: Navegar al ProductListScreen con el filtro de categoría
         Navigator.of(context).push(
           MaterialPageRoute(
             builder: (ctx) => ProductListScreen(
-              filterType: 'category', 
-              filterValue: category.title, // El nombre de la categoría es el valor del filtro
+              filterType: 'category',
+              filterValue: category.title,
             ),
           ),
         );
@@ -125,19 +99,20 @@ class HomeCategories extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        _buildSectionHeader('Categorías', onPressed: () {
-          // Si el usuario presiona "Ver todos", lo enviamos a una lista con todas las categorías
-          // o a una lista de productos sin filtro inicial (si es el comportamiento deseado)
-          // Navigator.of(context).push(
-          //   MaterialPageRoute(
-          //     builder: (ctx) => const ProductListScreen(
-          //       filterType: 'all', 
-          //       filterValue: 'Productos',
-          //     ),
-          //   ),
-          // );
-        }),
-        const SizedBox(height: 16), // Espacio entre el header y la lista
+        _buildSectionHeader(
+          'Categorías',
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (ctx) => const ProductListScreen(
+                  filterType: 'all',
+                  filterValue: 'Productos',
+                ),
+              ),
+            );
+          },
+        ),
+        const SizedBox(height: 16),
         SizedBox(
           height: 120,
           child: ListView.builder(
@@ -145,8 +120,7 @@ class HomeCategories extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 16),
             itemCount: _categories.length,
             itemBuilder: (context, index) {
-              // 3. Modificación: Pasamos el 'context' a _buildCategoryItem
-              return _buildCategoryItem(context, _categories[index]); 
+              return _buildCategoryItem(context, _categories[index]);
             },
           ),
         ),

@@ -6,26 +6,19 @@ import 'package:printing/printing.dart';
 import '../../providers/cart_provider.dart';
 import '../../utils/pdf_generator.dart';
 
-/// Widget que muestra el resumen financiero del carrito
-/// Incluye: subtotal, impuestos, total y botón de confirmar pedido
 class CartSummary extends StatelessWidget {
   const CartSummary({super.key});
 
-  /// Maneja el proceso de checkout: genera PDF y vacía el carrito
   Future<void> _onCheckout(BuildContext context, CartProvider cart) async {
     try {
-      // Generar PDF del pedido
       final pdfPath = await saveOrderPdf(cart.items);
 
-      // Mostrar el PDF para imprimir o guardar
       await Printing.layoutPdf(
         onLayout: (_) async => File(pdfPath).readAsBytes(),
       );
 
-      // Vaciar carrito después de confirmar
       cart.clearCart();
 
-      // Mostrar mensaje de éxito
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -41,7 +34,6 @@ class CartSummary extends StatelessWidget {
         );
       }
     } catch (e) {
-      // Mostrar mensaje de error
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -53,7 +45,6 @@ class CartSummary extends StatelessWidget {
     }
   }
 
-  /// Crea una fila del resumen (subtotal, impuesto o total)
   Widget _summaryRow(
     String title,
     double amount, {
@@ -71,7 +62,6 @@ class CartSummary extends StatelessWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          // Título con porcentaje si aplica
           Text(
             rate != null ? "$title (${(rate * 100).toInt()}%)" : title,
             style: TextStyle(
@@ -79,7 +69,6 @@ class CartSummary extends StatelessWidget {
               fontWeight: isTotal ? FontWeight.bold : FontWeight.w500,
             ),
           ),
-          // Monto
           Text(
             "\$${amount.toStringAsFixed(0)}",
             style: TextStyle(
@@ -116,7 +105,6 @@ class CartSummary extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Encabezado del resumen
               const Row(
                 children: [
                   Icon(Icons.receipt_long, color: Colors.orange, size: 20),
@@ -129,14 +117,12 @@ class CartSummary extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // Filas del resumen
               _summaryRow("Subtotal", cart.subtotal),
               _summaryRow("Impuesto", cart.taxAmount, rate: 0.19),
               const Divider(),
               _summaryRow("Total a Pagar", cart.finalTotal, isTotal: true),
               const SizedBox(height: 20),
 
-              // Botón de confirmar pedido
               ElevatedButton.icon(
                 icon: const Icon(Icons.shopping_bag),
                 label: const Text(
@@ -156,7 +142,6 @@ class CartSummary extends StatelessWidget {
                 ),
               ),
 
-              // Mensaje informativo
               if (cart.finalTotal > 0)
                 Padding(
                   padding: const EdgeInsets.only(top: 8),

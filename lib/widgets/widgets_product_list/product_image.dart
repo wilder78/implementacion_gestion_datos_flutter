@@ -30,19 +30,14 @@ class ProductImage extends StatelessWidget {
 
     return Stack(
       children: [
-        // Imagen principal
         Container(
           height: 100,
           decoration: BoxDecoration(
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(16),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
             color: Colors.grey[100],
           ),
           child: ClipRRect(
-            borderRadius: const BorderRadius.vertical(
-              top: Radius.circular(16),
-            ),
+            borderRadius: const BorderRadius.vertical(top: Radius.circular(16)),
             child: imageFileName != null && imageFileName.isNotEmpty
                 ? Image.asset(
                     'assets/images/spare-parts/$imageFileName',
@@ -53,17 +48,13 @@ class ProductImage extends StatelessWidget {
                 : _buildPlaceholderImage(),
           ),
         ),
-        
-        // Badge de descuento (esquina superior izquierda)
+
         if (hasDiscount)
           Positioned(
             top: 8,
             left: 8,
             child: Container(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 6,
-                vertical: 2,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
               decoration: BoxDecoration(
                 color: Colors.redAccent,
                 borderRadius: BorderRadius.circular(8),
@@ -78,7 +69,7 @@ class ProductImage extends StatelessWidget {
               ),
             ),
           ),
-        
+
         // Ícono de favorito (esquina superior derecha)
         Positioned(
           top: 8,

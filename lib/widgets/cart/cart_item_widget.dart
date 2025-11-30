@@ -3,8 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../../providers/cart_provider.dart';
 
-/// Widget que representa un item individual en el carrito de compras
-/// Muestra imagen, nombre, precio, cantidad y controles para modificar cantidad
 class CartItemWidget extends StatelessWidget {
   final Map<String, dynamic> item;
 
@@ -14,14 +12,11 @@ class CartItemWidget extends StatelessWidget {
   Widget build(BuildContext context) {
     final cart = Provider.of<CartProvider>(context, listen: false);
 
-    // Extraer datos del item con valores por defecto
     final int quantity = item["cantidad"] ?? 1;
     final double price = (item["precio"] ?? 0).toDouble();
     final String name = item["nombre"] ?? "Producto";
     final String imageUrl = item["imagen"] ?? "";
     final dynamic itemId = item["id"];
-
-    // Calcular total del item
     final double total = price * quantity;
 
     return Card(
@@ -31,7 +26,6 @@ class CartItemWidget extends StatelessWidget {
       child: ListTile(
         contentPadding: const EdgeInsets.all(16),
 
-        // Imagen del producto
         leading: ClipRRect(
           borderRadius: BorderRadius.circular(12),
           child: Image.network(
@@ -52,13 +46,11 @@ class CartItemWidget extends StatelessWidget {
           ),
         ),
 
-        // Nombre del producto
         title: Text(
           name,
           style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
         ),
 
-        // Información de precio
         subtitle: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -79,11 +71,9 @@ class CartItemWidget extends StatelessWidget {
           ],
         ),
 
-        // Controles de cantidad
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: [
-            // Botón para disminuir cantidad
             IconButton(
               icon: Icon(
                 Icons.remove,
@@ -92,10 +82,8 @@ class CartItemWidget extends StatelessWidget {
               onPressed: quantity > 1
                   ? () => cart.updateQuantity(itemId, quantity - 1)
                   : null,
-              tooltip: quantity > 1 ? 'Disminuir cantidad' : 'Cantidad mínima',
             ),
 
-            // Cantidad actual
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 8),
               child: Text(
@@ -107,11 +95,9 @@ class CartItemWidget extends StatelessWidget {
               ),
             ),
 
-            // Botón para aumentar cantidad
             IconButton(
               icon: const Icon(Icons.add, color: Colors.orange),
               onPressed: () => cart.updateQuantity(itemId, quantity + 1),
-              tooltip: 'Aumentar cantidad',
             ),
           ],
         ),
@@ -119,3 +105,4 @@ class CartItemWidget extends StatelessWidget {
     );
   }
 }
+

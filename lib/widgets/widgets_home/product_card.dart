@@ -16,7 +16,6 @@ class ProductCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Este código es idéntico a tu función _buildProductCard anterior
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -65,7 +64,7 @@ class ProductCard extends StatelessWidget {
               ],
             ),
           ),
-          // Información del Producto
+
           Padding(
             padding: const EdgeInsets.all(8),
             child: Column(
