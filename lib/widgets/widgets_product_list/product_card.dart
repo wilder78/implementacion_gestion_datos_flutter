@@ -45,6 +45,38 @@ class _ProductCardState extends State<ProductCard> {
     return "$baseUrl$imagenId.jpg";
   }
 
+  // NUEVO MÉTODO: Extraer nombre de cualquier posible clave
+  String _extractName(Map<String, dynamic> product) {
+    // Debug para ver qué tenemos
+    debugPrint('🔍 ProductCard - extractName:');
+    debugPrint('   Keys disponibles: ${product.keys.join(', ')}');
+    debugPrint('   nombreProducto: "${product['nombreProducto']}"');
+    debugPrint('   nombre: "${product['nombre']}"');
+    
+    // Buscar en todas las posibles claves
+    final nameKeys = [
+      'nombreProducto', // Esta es la clave que usamos en la normalización
+      'nombre',
+      'name',
+      'productName',
+      'descripcion',  // Fallback
+      'description',   // Fallback
+    ];
+    
+    for (var key in nameKeys) {
+      if (product.containsKey(key) && 
+          product[key] != null && 
+          product[key].toString().trim().isNotEmpty) {
+        final name = product[key].toString();
+        debugPrint('   ✅ Nombre encontrado en clave "$key": $name');
+        return name;
+      }
+    }
+    
+    debugPrint('   ⚠️ No se encontró nombre, usando por defecto');
+    return 'Producto';
+  }
+
   Future<void> _addToCart() async {
     if (_isAddingToCart) return;
 
@@ -54,13 +86,13 @@ class _ProductCardState extends State<ProductCard> {
 
     await Future.delayed(const Duration(milliseconds: 400));
 
+    // CORREGIDO: Usar _extractName() en lugar de buscar directamente
     final normalizedProduct = {
       "id": widget.product["idProducto"] ??
           widget.product["id"] ??
-          widget.product["codigo"],
-      "nombre": widget.product["nombre"] ??
-          widget.product["name"] ??
-          "Producto",
+          widget.product["codigo"] ??
+          0,
+      "nombre": _extractName(widget.product), // ¡CORREGIDO AQUÍ!
       "precio": _extractPrice(widget.product),
       "imagen": _getImageUrl(widget.product),
     };
@@ -72,10 +104,11 @@ class _ProductCardState extends State<ProductCard> {
 
     if (!mounted) return;
 
+    // CORREGIDO: También aquí usar _extractName()
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(
         content: Text(
-          '🛒 Agregado "${widget.product["nombre"]}" (x$_quantity) al carrito.',
+          '🛒 Agregado "${_extractName(widget.product)}" (x$_quantity) al carrito.',
         ),
         duration: const Duration(seconds: 2),
         behavior: SnackBarBehavior.floating,
