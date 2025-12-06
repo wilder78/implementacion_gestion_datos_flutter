@@ -10,13 +10,12 @@ dependencies:
   flutter:
     sdk: flutter
   http: ^1.1.0
-
   cupertino_icons: ^1.0.8
-
   provider: ^6.1.1
   path_provider: ^2.1.1
   pdf: ^3.10.7
   printing: ^5.10.4
+  flutter_secure_storage: ^8.0.0
 
 dev_dependencies:
   flutter_test:
