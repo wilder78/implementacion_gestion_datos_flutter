@@ -1,77 +1,72 @@
 // lib/providers/cart_provider.dart
-
-import 'package:flutter/material.dart';
 import 'dart:convert';
+import 'dart:async';
+import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
-import 'auth_provider.dart'; // Importa tu AuthProvider
 
-// Constante para la tasa de impuesto (19% como ejemplo)
-const double TAX_RATE = 0.19;
+const double kTaxRate = 0.19;
 
 class CartProvider extends ChangeNotifier {
-
-  // --- PROPIEDADES DE AUTENTICACIÓN Y PERSISTENCIA ---
   String? _userId;
   String? _userToken;
-  final String _cartUrl = "http://10.0.2.2:8080/api/cart"; 
 
-  // --- ESTADO LOCAL DEL CARRITO ---
-  final List<Map<String, dynamic>> _items = []; 
+  final String _baseUrl = "http://10.0.2.2:8080/api/carts";
+  final Duration _timeout = const Duration(seconds: 10);
 
-  // --- CONSTRUCTOR MODIFICADO ---
+  final List<Map<String, dynamic>> _items = [];
+
   CartProvider(this._userId, this._userToken);
 
-  // --- GETTERS ---
+  // --- Getters ---
   List<Map<String, dynamic>> get items => List.unmodifiable(_items);
   int get itemCount => _items.length;
-  int get totalItems {
-    int sum = 0;
-    for (var item in _items) {
-      sum += (item["cantidad"] as int? ?? 0);
-    }
-    return sum;
-  }
-  double get subtotal {
-    double sum = 0;
-    for (var item in _items) {
-      if (item["precio"] != null && item["cantidad"] != null) {
-        sum += (item["precio"] * item["cantidad"]);
-      }
-    }
-    return sum;
-  }
-  double get taxAmount => subtotal * TAX_RATE;
+  int get totalItems =>
+      _items.fold(0, (sum, item) => sum + (item["cantidad"] as int? ?? 0));
+  double get subtotal => _items.fold(0.0, (sum, item) {
+    final price = item["precio"] as num? ?? 0;
+    final qty = item["cantidad"] as num? ?? 0;
+    return sum + price.toDouble() * qty.toDouble();
+  });
+  double get taxAmount => subtotal * kTaxRate;
   double get finalTotal => subtotal + taxAmount;
-  
-  // --- MÉTODOS DE SOPORTE Y LÓGICA LOCAL ---
 
+  // --- Headers ---
   Map<String, String> get _authHeaders {
-    return {
-      "Content-Type": "application/json",
-      "Authorization": "Bearer $_userToken", 
-    };
+    final headers = {"Content-Type": "application/json"};
+    if (_userToken != null && _userToken!.isNotEmpty) {
+      headers["Authorization"] = "Bearer $_userToken";
+    }
+    return headers;
   }
 
-  // Lógica local auxiliar para añadir o actualizar
+  // --- Lógica local ---
   void _addItemLocal(Map<String, dynamic> product, int quantity) {
-    final productId = product["idProducto"] ?? product["id"] ?? product["codigo"];
-    if (productId == null) return;
+    final rawProductId =
+        product["idProducto"] ?? product["id"] ?? product["codigo"];
+    if (rawProductId == null) return;
+    final productId = rawProductId.toString();
+
     final index = _items.indexWhere((item) => item["id"] == productId);
+    final rawPrice = product["precio"] ?? 0;
+    final price = (rawPrice is num)
+        ? rawPrice.toDouble()
+        : double.tryParse(rawPrice.toString()) ?? 0.0;
 
     if (index >= 0) {
-      _items[index]["cantidad"] += quantity;
+      _items[index]["cantidad"] =
+          (_items[index]["cantidad"] as int? ?? 0) + quantity;
     } else {
       _items.add({
         "id": productId,
         "nombre": product["nombre"] ?? "Producto",
-        "precio": (product["precio"] ?? 0).toDouble(),
+        "precio": price,
         "cantidad": quantity,
         "imagen": product["imagen"] ?? "",
       });
     }
-    notifyListeners(); 
+    notifyListeners();
   }
-  
+
   void _removeItemLocal(String id) {
     _items.removeWhere((item) => item["id"] == id);
     notifyListeners();
@@ -80,7 +75,6 @@ class CartProvider extends ChangeNotifier {
   void _updateQuantityLocal(String id, int newQuantity) {
     final index = _items.indexWhere((item) => item["id"] == id);
     if (index == -1) return;
-
     if (newQuantity <= 0) {
       _removeItemLocal(id);
     } else {
@@ -93,171 +87,237 @@ class CartProvider extends ChangeNotifier {
     _items.clear();
     notifyListeners();
   }
-  
+
   // =========================================================
-  // === MÉTODOS PÚBLICOS DE SINCRONIZACIÓN Y ACCIÓN ===
+  // === Sincronización con backend ===
   // =========================================================
 
-  // 1. UPDATE (Resuelve el error en main.dart)
-  void update(String? userId, String? userToken) {
-    if (userId != _userId || userToken != _userToken) {
-      _userId = userId;
-      _userToken = userToken;
+  Future<void> update(String? userId, String? userToken) async {
+    final changed = (userId != _userId) || (userToken != _userToken);
+    if (!changed) return;
 
-      if (_userId != null && _userToken != null) {
-        // Cargar carrito persistente al iniciar sesión
-        fetchCartFromServer();
-      } else {
-        // Limpiar carrito local al cerrar sesión
-        _clearCartLocal(); 
-      }
+    _userId = userId;
+    _userToken = userToken;
+
+    if (_userId != null && _userToken != null) {
+      await fetchCartFromServer();
+    } else {
+      _clearCartLocal();
     }
   }
 
-  // 2. RECUPERAR EL CARRITO DEL BACKEND
   Future<void> fetchCartFromServer() async {
     if (_userId == null || _userToken == null) return;
 
     try {
-      final response = await http.get(
-        Uri.parse(_cartUrl),
-        headers: _authHeaders,
-      );
+      final resp = await http
+          .get(Uri.parse(_baseUrl), headers: _authHeaders)
+          .timeout(_timeout);
 
-      if (response.statusCode == 200) {
-        final List<dynamic> data = jsonDecode(response.body);
-        
-        _items.clear(); 
-        
-        for (var itemData in data) {
-          // *** AJUSTA ESTE MAPEO A LA ESTRUCTURA REAL DE TU API ***
-          _items.add({
-            "id": itemData["idProducto"].toString(), 
-            "nombre": itemData["nombre"],
-            "precio": (itemData["precioUnitario"] ?? 0).toDouble(),
-            "cantidad": itemData["cantidad"] as int,
-            "imagen": itemData["imagenUrl"] ?? "",
-          });
-        }
-        notifyListeners();
-        
-      } else if (response.statusCode == 404) {
-        _items.clear();
+      if (resp.statusCode == 200) {
+        final decoded = jsonDecode(resp.body);
+        final list = decoded is List
+            ? decoded
+            : (decoded is Map && decoded["data"] is List
+                  ? decoded["data"]
+                  : []);
+
+        _items
+          ..clear()
+          ..addAll(
+            list.map<Map<String, dynamic>>((item) {
+              final idProd = item["idProducto"] ?? item["id"] ?? item["codigo"];
+              final precioUnit = item["precioUnitario"] ?? item["precio"] ?? 0;
+              final cantidad = item["cantidad"] ?? 0;
+
+              return {
+                "id": idProd.toString(),
+                "nombre":
+                    item["nombre"] ?? item["productoNombre"] ?? "Producto",
+                "precio": (precioUnit is num)
+                    ? precioUnit.toDouble()
+                    : double.tryParse(precioUnit.toString()) ?? 0.0,
+                "cantidad": (cantidad is num)
+                    ? cantidad.toInt()
+                    : int.tryParse(cantidad.toString()) ?? 0,
+                "imagen": item["imagenUrl"] ?? item["imagen"] ?? "",
+              };
+            }),
+          );
+
         notifyListeners();
       } else {
-        print("Error al cargar el carrito: ${response.statusCode}");
+        debugPrint(
+          "❌ Error al cargar carrito: ${resp.statusCode} ${resp.body}",
+        );
       }
+    } on TimeoutException {
+      debugPrint("⏱️ Timeout cargando carrito");
     } catch (e) {
-      print("Excepción al cargar el carrito: $e");
+      debugPrint("💥 Excepción al cargar carrito: $e");
     }
   }
 
-  // 3. AÑADIR ITEM
+  // 🔧 CORREGIDO: Ahora agrega localmente si el servidor falla
   Future<void> addItem(Map<String, dynamic> product, int quantity) async {
-    final productId = product["idProducto"] ?? product["id"] ?? product["codigo"] ?? "";
+    final productId =
+        product["idProducto"] ?? product["id"] ?? product["codigo"];
 
+    // Si no hay autenticación, agregar solo localmente
     if (_userId == null || _userToken == null) {
-      _addItemLocal(product, quantity); // Lógica de invitado
-      return;
-    }
-    
-    // Lógica persistente
-    try {
-      final response = await http.post(
-        Uri.parse("$_cartUrl/add"), 
-        headers: _authHeaders,
-        body: jsonEncode({"productId": productId, "quantity": quantity}),
-      );
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        await fetchCartFromServer(); 
-      } else {
-        print("Fallo al añadir item persistente: ${response.statusCode}");
-      }
-    } catch (e) {
-      print("Excepción al añadir item: $e");
-    }
-  }
-  
-  // 4. ELIMINAR ITEM
-  Future<void> removeItem(String id) async {
-    if (_userId == null || _userToken == null) {
-      _removeItemLocal(id); // Lógica de invitado
+      debugPrint("📦 Agregando item localmente (sin autenticación)");
+      _addItemLocal(product, quantity);
       return;
     }
 
-    // Lógica persistente
+    // Intentar agregar al servidor
     try {
-      final response = await http.delete(
-        Uri.parse("$_cartUrl/item/$id"), 
-        headers: _authHeaders,
-      );
+      final resp = await http
+          .post(
+            Uri.parse("$_baseUrl/add"),
+            headers: _authHeaders,
+            body: jsonEncode({"productId": productId, "quantity": quantity}),
+          )
+          .timeout(_timeout);
 
-      if (response.statusCode == 200 || response.statusCode == 204) {
+      if (resp.statusCode == 200 || resp.statusCode == 201) {
+        debugPrint("✅ Item agregado al servidor, recargando carrito...");
         await fetchCartFromServer();
       } else {
-        print("Fallo al eliminar item persistente: ${response.statusCode}");
+        debugPrint(
+          "⚠️ Fallo al añadir al servidor: ${resp.statusCode} ${resp.body}",
+        );
+        debugPrint("📦 Fallback: Agregando localmente");
+        _addItemLocal(product, quantity);
       }
+    } on TimeoutException {
+      debugPrint("⏱️ Timeout al agregar item");
+      debugPrint("📦 Fallback: Agregando localmente");
+      _addItemLocal(product, quantity);
     } catch (e) {
-      print("Excepción al eliminar item: $e");
+      debugPrint("💥 Excepción al añadir item: $e");
+      debugPrint("📦 Fallback: Agregando localmente");
+      _addItemLocal(product, quantity);
     }
   }
 
-  // 5. ACTUALIZAR CANTIDAD (Resuelve error en cart_item_widget.dart)
+  // 🔧 CORREGIDO: Ahora elimina localmente si el servidor falla
+  Future<void> removeItem(String id) async {
+    // Si no hay autenticación, eliminar solo localmente
+    if (_userId == null || _userToken == null) {
+      debugPrint("🗑️ Eliminando item localmente (sin autenticación)");
+      _removeItemLocal(id);
+      return;
+    }
+
+    // Intentar eliminar del servidor
+    try {
+      final resp = await http
+          .delete(Uri.parse("$_baseUrl/item/$id"), headers: _authHeaders)
+          .timeout(_timeout);
+
+      if (resp.statusCode == 200 || resp.statusCode == 204) {
+        debugPrint("✅ Item eliminado del servidor, recargando carrito...");
+        await fetchCartFromServer();
+      } else {
+        debugPrint(
+          "⚠️ Fallo al eliminar del servidor: ${resp.statusCode} ${resp.body}",
+        );
+        debugPrint("🗑️ Fallback: Eliminando localmente");
+        _removeItemLocal(id);
+      }
+    } on TimeoutException {
+      debugPrint("⏱️ Timeout al eliminar item");
+      debugPrint("🗑️ Fallback: Eliminando localmente");
+      _removeItemLocal(id);
+    } catch (e) {
+      debugPrint("💥 Excepción al eliminar item: $e");
+      debugPrint("🗑️ Fallback: Eliminando localmente");
+      _removeItemLocal(id);
+    }
+  }
+
+  // 🔧 CORREGIDO: Ahora actualiza localmente si el servidor falla
   Future<void> updateQuantity(String id, int newQuantity) async {
     if (newQuantity <= 0) {
-      await removeItem(id); 
+      await removeItem(id);
       return;
     }
 
+    // Si no hay autenticación, actualizar solo localmente
     if (_userId == null || _userToken == null) {
-      _updateQuantityLocal(id, newQuantity); // Lógica de invitado
+      debugPrint("🔄 Actualizando cantidad localmente (sin autenticación)");
+      _updateQuantityLocal(id, newQuantity);
       return;
     }
 
-    // Lógica persistente
+    // Intentar actualizar en el servidor
     try {
-      final response = await http.put(
-        Uri.parse("$_cartUrl/update"), 
-        headers: _authHeaders,
-        body: jsonEncode({"productId": id, "quantity": newQuantity}),
-      );
+      final resp = await http
+          .put(
+            Uri.parse("$_baseUrl/update"),
+            headers: _authHeaders,
+            body: jsonEncode({"productId": id, "quantity": newQuantity}),
+          )
+          .timeout(_timeout);
 
-      if (response.statusCode == 200) {
+      if (resp.statusCode == 200) {
+        debugPrint("✅ Cantidad actualizada en servidor, recargando carrito...");
         await fetchCartFromServer();
       } else {
-        print("Fallo al actualizar cantidad persistente: ${response.statusCode}");
+        debugPrint(
+          "⚠️ Fallo al actualizar cantidad: ${resp.statusCode} ${resp.body}",
+        );
+        debugPrint("🔄 Fallback: Actualizando localmente");
+        _updateQuantityLocal(id, newQuantity);
       }
+    } on TimeoutException {
+      debugPrint("⏱️ Timeout al actualizar cantidad");
+      debugPrint("🔄 Fallback: Actualizando localmente");
+      _updateQuantityLocal(id, newQuantity);
     } catch (e) {
-      print("Excepción al actualizar cantidad: $e");
+      debugPrint("💥 Excepción al actualizar cantidad: $e");
+      debugPrint("🔄 Fallback: Actualizando localmente");
+      _updateQuantityLocal(id, newQuantity);
     }
   }
 
-  // 6. VACIAR CARRITO (Resuelve errores en auth_provider.dart, cart_screen.dart y cart_summary.dart)
+  // 🔧 CORREGIDO: Ahora limpia localmente si el servidor falla
   Future<void> clearCart() async {
+    // Si no hay autenticación, limpiar solo localmente
     if (_userId == null || _userToken == null) {
-      _clearCartLocal(); // Lógica de invitado
+      debugPrint("🧹 Limpiando carrito localmente (sin autenticación)");
+      _clearCartLocal();
       return;
     }
 
-    // Lógica persistente
+    // Intentar limpiar en el servidor
     try {
-      final response = await http.delete(
-        Uri.parse(_cartUrl), 
-        headers: _authHeaders,
-      );
+      final resp = await http
+          .delete(Uri.parse(_baseUrl), headers: _authHeaders)
+          .timeout(_timeout);
 
-      if (response.statusCode == 200 || response.statusCode == 204) {
-        _clearCartLocal(); 
+      if (resp.statusCode == 200 || resp.statusCode == 204) {
+        debugPrint("✅ Carrito limpiado en servidor");
+        _clearCartLocal();
       } else {
-        print("Fallo al vaciar carrito persistente: ${response.statusCode}");
+        debugPrint(
+          "⚠️ Fallo al vaciar carrito: ${resp.statusCode} ${resp.body}",
+        );
+        debugPrint("🧹 Fallback: Limpiando localmente");
+        _clearCartLocal();
       }
+    } on TimeoutException {
+      debugPrint("⏱️ Timeout al limpiar carrito");
+      debugPrint("🧹 Fallback: Limpiando localmente");
+      _clearCartLocal();
     } catch (e) {
-      print("Excepción al vaciar carrito: $e");
+      debugPrint("💥 Excepción al vaciar carrito: $e");
+      debugPrint("🧹 Fallback: Limpiando localmente");
+      _clearCartLocal();
     }
   }
 }
-
 
 // import 'package:flutter/material.dart';
 
