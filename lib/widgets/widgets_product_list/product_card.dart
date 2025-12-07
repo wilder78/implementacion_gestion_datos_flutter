@@ -1,4 +1,4 @@
-// widgets/widgets_product_list/product_card.dart
+// lib/widgets/widgets_product_list/product_card.dart
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -63,7 +63,8 @@ class _ProductCardState extends State<ProductCard> {
       "imagen": _getImageUrl(widget.product),
     };
 
-    await Provider.of<CartProvider>(context, listen: false).addItem(normalizedProduct, _quantity);
+    // ⚠️ QUITAR EL AWAIT - addItem es void, no Future
+    Provider.of<CartProvider>(context, listen: false).addItem(normalizedProduct, _quantity);
 
     if (!mounted) return;
 
@@ -128,7 +129,6 @@ class _ProductCardState extends State<ProductCard> {
     );
   }
 }
-
 
 // // widgets/widgets_product_list/product_card.dart
 // import 'package:flutter/material.dart';

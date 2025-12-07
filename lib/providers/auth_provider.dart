@@ -1,228 +1,33 @@
-import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
-import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:http/http.dart' as http;
-import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-import '../models/user_model.dart';
-import 'cart_provider.dart';
-
-class AuthProvider extends ChangeNotifier {
-  UserModel? _currentUser;
-  final _storage = const FlutterSecureStorage();
-  String? _errorMessage;
-
-  // Getters
-  bool get isAuthenticated => _currentUser != null;
-  String get userName => _currentUser?.nombre ?? "";
-  int? get userRole => _currentUser?.idRol;
-  String? get userToken => _currentUser?.token;
-  String? get userId => _currentUser?.idUsuario; // ✅ String directo
-  String? get errorMessage => _errorMessage;
-
-  final String _baseUrl = "http://10.0.2.2:8080";
-  final String _loginUrl = "/api/auth/login";
-  final String _registerUrl = "/api/users";
-  final String _cartUrl = "/api/carrito";
-  final Duration _timeout = const Duration(seconds: 10);
-
-  // ✅ CORREGIDO: SIN int.parse()
-  Future<void> autoLogin() async {
-    final token = await _storage.read(key: 'userToken');
-    final userId = await _storage.read(key: 'userId');
-
-    if (token == null || userId == null) return;
-
-    try {
-      _currentUser = UserModel(
-        idUsuario: userId, // ✅ String desde storage
-        nombre: 'Cargando...',
-        email: 'Cargando...',
-        idEstado: 1,
-        idRol: 4,
-        token: token,
-      );
-      notifyListeners();
-      // ✅ SIN sync aquí - se hace en login/register
-    } catch (_) {
-      await logout();
-    }
-  }
-
-  Future<bool> login(String email, String password) async {
-    _errorMessage = null;
-    try {
-      final response = await http
-          .post(
-            Uri.parse('$_baseUrl$_loginUrl'),
-            headers: {"Content-Type": "application/json"},
-            body: jsonEncode({"email": email, "password": password}),
-          )
-          .timeout(_timeout);
-
-      if (response.statusCode != 200) return _handleHttpError(response);
-
-      final data = jsonDecode(response.body);
-      final userMap = _extractUser(data);
-
-      if (userMap == null) {
-        _errorMessage = "Respuesta del servidor inválida.";
-        return false;
-      }
-
-      if (data.containsKey('token')) {
-        userMap['token'] = data['token'];
-      }
-
-      final user = UserModel.fromJson(userMap);
-      await _setUserSession(user);
-      return true;
-    } catch (e) {
-      return _handleException(e);
-    } finally {
-      notifyListeners();
-    }
-  }
-
-  Future<bool> register(String nombre, String email, String password) async {
-    _errorMessage = null;
-    try {
-      final response = await http
-          .post(
-            Uri.parse('$_baseUrl$_registerUrl'),
-            headers: {
-              "Content-Type": "application/json",
-              "Accept": "application/json",
-            },
-            body: jsonEncode({
-              "nombre": nombre.trim(),
-              "email": email.trim().toLowerCase(),
-              "password": password,
-              "idRol": 4,
-              "idEstado": 1,
-            }),
-          )
-          .timeout(_timeout);
-
-      if (response.statusCode == 409) {
-        _errorMessage = "El usuario ya existe con ese email.";
-        return false;
-      }
-
-      if (response.statusCode == 200 || response.statusCode == 201) {
-        final data = jsonDecode(response.body);
-        final userMap = _extractUser(data);
-
-        if (userMap != null && data.containsKey('token')) {
-          userMap['token'] = data['token'];
-          final user = UserModel.fromJson(userMap);
-          await _setUserSession(user);
-          return true;
-        }
-        return true;
-      }
-
-      return _handleHttpError(response);
-    } catch (e) {
-      return _handleException(e);
-    } finally {
-      notifyListeners();
-    }
-  }
-
-  // ✅ SIMPLIFICADO: Solo guarda datos, sync manual desde UI
-  Future<void> _setUserSession(UserModel user) async {
-    _currentUser = user;
-    await _storage.write(key: 'userToken', value: user.token);
-    await _storage.write(key: 'userId', value: user.idUsuario);
-    print('✅ Usuario autenticado: ${user.idUsuario}');
-  }
-
-  // ✅ Logout SIN context
-  Future<void> logout() async {
-    _currentUser = null;
-    await _storage.delete(key: 'userToken');
-    await _storage.delete(key: 'userId');
-    _errorMessage = null;
-    notifyListeners();
-  }
-
-  // Métodos de soporte
-  Map<String, dynamic>? _extractUser(dynamic json) {
-    if (json is! Map) return null;
-    if (json["user"] is Map) return Map<String, dynamic>.from(json["user"]);
-    if (json["data"] is Map) return Map<String, dynamic>.from(json["data"]);
-    if (json.containsKey("nombre") || json.containsKey("idUsuario")) {
-      return Map<String, dynamic>.from(json);
-    }
-    return null;
-  }
-
-  bool _handleHttpError(http.Response response) {
-    String bodyMessage = "Error del servidor (${response.statusCode})";
-    try {
-      final json = jsonDecode(response.body);
-      if (json is Map && (json["message"] ?? json["error"]) is String) {
-        bodyMessage = json["message"] ?? json["error"];
-      }
-    } catch (_) {}
-    
-    _errorMessage = bodyMessage;
-    notifyListeners();
-    return false;
-  }
-
-  bool _handleException(dynamic e) {
-    if (e is TimeoutException) {
-      _errorMessage = "Tiempo de espera agotado.";
-    } else if (e is SocketException) {
-      _errorMessage = "No se pudo conectar al servidor.";
-    } else {
-      _errorMessage = "Error inesperado: $e";
-    }
-    notifyListeners();
-    return false;
-  }
-}
-
-
-
-
 // import 'dart:async';
 // import 'dart:convert';
 // import 'dart:io';
 // import 'package:flutter/material.dart';
 // import 'package:provider/provider.dart';
 // import 'package:http/http.dart' as http;
-// // Importamos el paquete para el almacenamiento seguro
 // import 'package:flutter_secure_storage/flutter_secure_storage.dart';
-
-// // Importamos los modelos y providers necesarios
 // import '../models/user_model.dart';
-// import 'cart_provider.dart'; // NECESARIO para que logout pueda limpiar el carrito
+// import 'cart_provider.dart';
 
 // class AuthProvider extends ChangeNotifier {
-//   // 1. Estados de la Sesión basados en UserModel
 //   UserModel? _currentUser;
-//   final _storage =
-//       const FlutterSecureStorage(); // Instancia de almacenamiento seguro
+//   final _storage = const FlutterSecureStorage();
 //   String? _errorMessage;
 
-//   // Getters actualizados
+//   // Getters
 //   bool get isAuthenticated => _currentUser != null;
 //   String get userName => _currentUser?.nombre ?? "";
 //   int? get userRole => _currentUser?.idRol;
-//   String? get userToken => _currentUser?.token; // Nuevo Getter para el token
-//   String? get userId =>
-//       _currentUser?.idUsuario.toString(); // Nuevo Getter para el ID
+//   String? get userToken => _currentUser?.token;
+//   String? get userId => _currentUser?.idUsuario; // ✅ String directo
 //   String? get errorMessage => _errorMessage;
 
-//   final String _loginUrl = "http://10.0.2.2:8080/api/auth/login";
-//   final String _registerUrl = "http://10.0.2.2:8080/api/users";
+//   final String _baseUrl = "http://10.0.2.2:8080";
+//   final String _loginUrl = "/api/auth/login";
+//   final String _registerUrl = "/api/users";
+//   final String _cartUrl = "/api/carrito";
 //   final Duration _timeout = const Duration(seconds: 10);
 
-//   // --- A. LÓGICA DE INICIO AUTOMÁTICO AL ARRANCAR LA APP ---
+//   // ✅ CORREGIDO: SIN int.parse()
 //   Future<void> autoLogin() async {
 //     final token = await _storage.read(key: 'userToken');
 //     final userId = await _storage.read(key: 'userId');
@@ -231,7 +36,7 @@ class AuthProvider extends ChangeNotifier {
 
 //     try {
 //       _currentUser = UserModel(
-//         idUsuario: userId,
+//         idUsuario: userId, // ✅ String desde storage
 //         nombre: 'Cargando...',
 //         email: 'Cargando...',
 //         idEstado: 1,
@@ -239,21 +44,18 @@ class AuthProvider extends ChangeNotifier {
 //         token: token,
 //       );
 //       notifyListeners();
+//       // ✅ SIN sync aquí - se hace en login/register
 //     } catch (_) {
-//       await logout(); // Limpiar si la reconstrucción falla.
+//       await logout();
 //     }
 //   }
 
-//   /* ============================================================
-//       LOGIN (CORREGIDO: Inyecta el token en el mapa de usuario)
-//   ============================================================ */
 //   Future<bool> login(String email, String password) async {
 //     _errorMessage = null;
-
 //     try {
 //       final response = await http
 //           .post(
-//             Uri.parse(_loginUrl),
+//             Uri.parse('$_baseUrl$_loginUrl'),
 //             headers: {"Content-Type": "application/json"},
 //             body: jsonEncode({"email": email, "password": password}),
 //           )
@@ -261,24 +63,17 @@ class AuthProvider extends ChangeNotifier {
 
 //       if (response.statusCode != 200) return _handleHttpError(response);
 
-//       final data = jsonDecode(response.body); // { message, user: {...}, token: "..." }
-//       final userMap = _extractUser(data); // { idUsuario: 9, nombre: "..." }
+//       final data = jsonDecode(response.body);
+//       final userMap = _extractUser(data);
 
 //       if (userMap == null) {
-//         _errorMessage =
-//             "Respuesta del servidor inválida: datos de usuario no encontrados.";
+//         _errorMessage = "Respuesta del servidor inválida.";
 //         return false;
 //       }
 
-//       // --- CORRECCIÓN CLAVE ---
-//       // 1. Verificar si el token existe en la RAIZ de la respuesta (data).
-//       if (!data.containsKey('token')) {
-//         _errorMessage = "La respuesta de login no contiene el token.";
-//         return false;
+//       if (data.containsKey('token')) {
+//         userMap['token'] = data['token'];
 //       }
-      
-//       // 2. Inyectar el token en el userMap para que el UserModel lo pueda procesar.
-//       userMap['token'] = data['token'];
 
 //       final user = UserModel.fromJson(userMap);
 //       await _setUserSession(user);
@@ -290,16 +85,12 @@ class AuthProvider extends ChangeNotifier {
 //     }
 //   }
 
-//   /* ============================================================
-//       REGISTER (MODIFICADO para usar la misma lógica de inyección de token)
-//   ============================================================ */
 //   Future<bool> register(String nombre, String email, String password) async {
 //     _errorMessage = null;
-
 //     try {
 //       final response = await http
 //           .post(
-//             Uri.parse(_registerUrl),
+//             Uri.parse('$_baseUrl$_registerUrl'),
 //             headers: {
 //               "Content-Type": "application/json",
 //               "Accept": "application/json",
@@ -308,8 +99,8 @@ class AuthProvider extends ChangeNotifier {
 //               "nombre": nombre.trim(),
 //               "email": email.trim().toLowerCase(),
 //               "password": password,
-//               "idRol": 4, // Rol por defecto
-//               "idEstado": 1, // Estado por defecto
+//               "idRol": 4,
+//               "idEstado": 1,
 //             }),
 //           )
 //           .timeout(_timeout);
@@ -323,25 +114,12 @@ class AuthProvider extends ChangeNotifier {
 //         final data = jsonDecode(response.body);
 //         final userMap = _extractUser(data);
 
-//         if (userMap != null) {
-          
-//           // --- CORRECCIÓN CLAVE ---
-//           // Si el registro devuelve un token en la RAIZ:
-//           if (data.containsKey('token')) {
-//             userMap['token'] = data['token']; // Inyectar el token
-//           } else {
-//             _errorMessage =
-//               "Registro exitoso, pero el servidor no devolvió el token.";
-//             return true;
-//           }
-          
+//         if (userMap != null && data.containsKey('token')) {
+//           userMap['token'] = data['token'];
 //           final user = UserModel.fromJson(userMap);
 //           await _setUserSession(user);
 //           return true;
 //         }
-
-//         _errorMessage =
-//             "Registro exitoso, pero no se pudieron cargar los datos del usuario.";
 //         return true;
 //       }
 
@@ -353,95 +131,53 @@ class AuthProvider extends ChangeNotifier {
 //     }
 //   }
 
-//   /* ============================================================
-//       SETEAR SESIÓN DEL USUARIO
-//   ============================================================ */
+//   // ✅ SIMPLIFICADO: Solo guarda datos, sync manual desde UI
 //   Future<void> _setUserSession(UserModel user) async {
 //     _currentUser = user;
 //     await _storage.write(key: 'userToken', value: user.token);
-//     await _storage.write(key: 'userId', value: user.idUsuario.toString());
+//     await _storage.write(key: 'userId', value: user.idUsuario);
+//     print('✅ Usuario autenticado: ${user.idUsuario}');
 //   }
 
-//   /* ============================================================
-//       LOGOUT
-//   ============================================================ */
-//   Future<void> logout([BuildContext? context]) async {
+//   // ✅ Logout SIN context
+//   Future<void> logout() async {
 //     _currentUser = null;
-
 //     await _storage.delete(key: 'userToken');
 //     await _storage.delete(key: 'userId');
-
-//     if (context != null) {
-//       Provider.of<CartProvider>(context, listen: false).clearCart();
-//     }
-
 //     _errorMessage = null;
 //     notifyListeners();
 //   }
 
-//   // ============================================================
-//   // === MÉTODOS DE SOPORTE RESTAURADOS ===
-//   // ============================================================
-
-//   /* EXTRACCIÓN UNIFICADA DE DATOS DE USUARIO */
+//   // Métodos de soporte
 //   Map<String, dynamic>? _extractUser(dynamic json) {
 //     if (json is! Map) return null;
-
-//     // Tu API devuelve el usuario bajo la clave "user"
 //     if (json["user"] is Map) return Map<String, dynamic>.from(json["user"]);
 //     if (json["data"] is Map) return Map<String, dynamic>.from(json["data"]);
-
-//     // O en la raíz, si tiene campos de usuario
 //     if (json.containsKey("nombre") || json.containsKey("idUsuario")) {
 //       return Map<String, dynamic>.from(json);
 //     }
-
 //     return null;
 //   }
 
-//   /* MANEJO DE ERRORES HTTP */
 //   bool _handleHttpError(http.Response response) {
 //     String bodyMessage = "Error del servidor (${response.statusCode})";
 //     try {
 //       final json = jsonDecode(response.body);
-//       if (json is Map && json["message"] is String) {
-//         bodyMessage = json["message"];
-//       } else if (json is Map && json["error"] is String) {
-//         bodyMessage = json["error"];
+//       if (json is Map && (json["message"] ?? json["error"]) is String) {
+//         bodyMessage = json["message"] ?? json["error"];
 //       }
-//     } catch (_) {
-//       // Ignorar si el cuerpo no es JSON
-//     }
-
-//     switch (response.statusCode) {
-//       case 400:
-//         _errorMessage = bodyMessage;
-//         break;
-//       case 401:
-//         _errorMessage = "Credenciales incorrectas o sesión expirada";
-//         break;
-//       case 404:
-//         _errorMessage = "Recurso no encontrado (404)";
-//         break;
-//       case 500:
-//         _errorMessage = "Error interno del servidor. Intenta más tarde.";
-//         break;
-//       default:
-//         _errorMessage = bodyMessage;
-//     }
+//     } catch (_) {}
+    
+//     _errorMessage = bodyMessage;
 //     notifyListeners();
 //     return false;
 //   }
 
-//   /* MANEJO DE EXCEPCIONES */
 //   bool _handleException(dynamic e) {
 //     if (e is TimeoutException) {
-//       _errorMessage = "Tiempo de espera agotado. Verifica tu conexión.";
+//       _errorMessage = "Tiempo de espera agotado.";
 //     } else if (e is SocketException) {
-//       _errorMessage =
-//           "No se pudo conectar al servidor. Asegúrate de que el backend esté corriendo.";
-//     } else if (e is FormatException) {
-//       _errorMessage = "Respuesta inválida del servidor.";
+//       _errorMessage = "No se pudo conectar al servidor.";
 //     } else {
 //       _errorMessage = "Error inesperado: $e";
 //     }
@@ -449,3 +185,267 @@ class AuthProvider extends ChangeNotifier {
 //     return false;
 //   }
 // }
+
+
+
+
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:http/http.dart' as http;
+// Importamos el paquete para el almacenamiento seguro
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+
+// Importamos los modelos y providers necesarios
+import '../models/user_model.dart';
+import 'cart_provider.dart'; // NECESARIO para que logout pueda limpiar el carrito
+
+class AuthProvider extends ChangeNotifier {
+  // 1. Estados de la Sesión basados en UserModel
+  UserModel? _currentUser;
+  final _storage =
+      const FlutterSecureStorage(); // Instancia de almacenamiento seguro
+  String? _errorMessage;
+
+  // Getters actualizados
+  bool get isAuthenticated => _currentUser != null;
+  String get userName => _currentUser?.nombre ?? "";
+  int? get userRole => _currentUser?.idRol;
+  String? get userToken => _currentUser?.token; // Nuevo Getter para el token
+  String? get userId =>
+      _currentUser?.idUsuario.toString(); // Nuevo Getter para el ID
+  String? get errorMessage => _errorMessage;
+
+  final String _loginUrl = "http://10.0.2.2:8080/api/auth/login";
+  final String _registerUrl = "http://10.0.2.2:8080/api/users";
+  final Duration _timeout = const Duration(seconds: 10);
+
+  // --- A. LÓGICA DE INICIO AUTOMÁTICO AL ARRANCAR LA APP ---
+  Future<void> autoLogin() async {
+    final token = await _storage.read(key: 'userToken');
+    final userId = await _storage.read(key: 'userId');
+
+    if (token == null || userId == null) return;
+
+    try {
+      _currentUser = UserModel(
+        idUsuario: userId,
+        nombre: 'Cargando...',
+        email: 'Cargando...',
+        idEstado: 1,
+        idRol: 4,
+        token: token,
+      );
+      notifyListeners();
+    } catch (_) {
+      await logout(); // Limpiar si la reconstrucción falla.
+    }
+  }
+
+  /* ============================================================
+      LOGIN (CORREGIDO: Inyecta el token en el mapa de usuario)
+  ============================================================ */
+  Future<bool> login(String email, String password) async {
+    _errorMessage = null;
+
+    try {
+      final response = await http
+          .post(
+            Uri.parse(_loginUrl),
+            headers: {"Content-Type": "application/json"},
+            body: jsonEncode({"email": email, "password": password}),
+          )
+          .timeout(_timeout);
+
+      if (response.statusCode != 200) return _handleHttpError(response);
+
+      final data = jsonDecode(response.body); // { message, user: {...}, token: "..." }
+      final userMap = _extractUser(data); // { idUsuario: 9, nombre: "..." }
+
+      if (userMap == null) {
+        _errorMessage =
+            "Respuesta del servidor inválida: datos de usuario no encontrados.";
+        return false;
+      }
+
+      // --- CORRECCIÓN CLAVE ---
+      // 1. Verificar si el token existe en la RAIZ de la respuesta (data).
+      if (!data.containsKey('token')) {
+        _errorMessage = "La respuesta de login no contiene el token.";
+        return false;
+      }
+      
+      // 2. Inyectar el token en el userMap para que el UserModel lo pueda procesar.
+      userMap['token'] = data['token'];
+
+      final user = UserModel.fromJson(userMap);
+      await _setUserSession(user);
+      return true;
+    } catch (e) {
+      return _handleException(e);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  /* ============================================================
+      REGISTER (MODIFICADO para usar la misma lógica de inyección de token)
+  ============================================================ */
+  Future<bool> register(String nombre, String email, String password) async {
+    _errorMessage = null;
+
+    try {
+      final response = await http
+          .post(
+            Uri.parse(_registerUrl),
+            headers: {
+              "Content-Type": "application/json",
+              "Accept": "application/json",
+            },
+            body: jsonEncode({
+              "nombre": nombre.trim(),
+              "email": email.trim().toLowerCase(),
+              "password": password,
+              "idRol": 4, // Rol por defecto
+              "idEstado": 1, // Estado por defecto
+            }),
+          )
+          .timeout(_timeout);
+
+      if (response.statusCode == 409) {
+        _errorMessage = "El usuario ya existe con ese email.";
+        return false;
+      }
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        final data = jsonDecode(response.body);
+        final userMap = _extractUser(data);
+
+        if (userMap != null) {
+          
+          // --- CORRECCIÓN CLAVE ---
+          // Si el registro devuelve un token en la RAIZ:
+          if (data.containsKey('token')) {
+            userMap['token'] = data['token']; // Inyectar el token
+          } else {
+            _errorMessage =
+              "Registro exitoso, pero el servidor no devolvió el token.";
+            return true;
+          }
+          
+          final user = UserModel.fromJson(userMap);
+          await _setUserSession(user);
+          return true;
+        }
+
+        _errorMessage =
+            "Registro exitoso, pero no se pudieron cargar los datos del usuario.";
+        return true;
+      }
+
+      return _handleHttpError(response);
+    } catch (e) {
+      return _handleException(e);
+    } finally {
+      notifyListeners();
+    }
+  }
+
+  /* ============================================================
+      SETEAR SESIÓN DEL USUARIO
+  ============================================================ */
+  Future<void> _setUserSession(UserModel user) async {
+    _currentUser = user;
+    await _storage.write(key: 'userToken', value: user.token);
+    await _storage.write(key: 'userId', value: user.idUsuario.toString());
+  }
+
+  /* ============================================================
+      LOGOUT
+  ============================================================ */
+  Future<void> logout([BuildContext? context]) async {
+    _currentUser = null;
+
+    await _storage.delete(key: 'userToken');
+    await _storage.delete(key: 'userId');
+
+    if (context != null) {
+      Provider.of<CartProvider>(context, listen: false).clearCart();
+    }
+
+    _errorMessage = null;
+    notifyListeners();
+  }
+
+  // ============================================================
+  // === MÉTODOS DE SOPORTE RESTAURADOS ===
+  // ============================================================
+
+  /* EXTRACCIÓN UNIFICADA DE DATOS DE USUARIO */
+  Map<String, dynamic>? _extractUser(dynamic json) {
+    if (json is! Map) return null;
+
+    // Tu API devuelve el usuario bajo la clave "user"
+    if (json["user"] is Map) return Map<String, dynamic>.from(json["user"]);
+    if (json["data"] is Map) return Map<String, dynamic>.from(json["data"]);
+
+    // O en la raíz, si tiene campos de usuario
+    if (json.containsKey("nombre") || json.containsKey("idUsuario")) {
+      return Map<String, dynamic>.from(json);
+    }
+
+    return null;
+  }
+
+  /* MANEJO DE ERRORES HTTP */
+  bool _handleHttpError(http.Response response) {
+    String bodyMessage = "Error del servidor (${response.statusCode})";
+    try {
+      final json = jsonDecode(response.body);
+      if (json is Map && json["message"] is String) {
+        bodyMessage = json["message"];
+      } else if (json is Map && json["error"] is String) {
+        bodyMessage = json["error"];
+      }
+    } catch (_) {
+      // Ignorar si el cuerpo no es JSON
+    }
+
+    switch (response.statusCode) {
+      case 400:
+        _errorMessage = bodyMessage;
+        break;
+      case 401:
+        _errorMessage = "Credenciales incorrectas o sesión expirada";
+        break;
+      case 404:
+        _errorMessage = "Recurso no encontrado (404)";
+        break;
+      case 500:
+        _errorMessage = "Error interno del servidor. Intenta más tarde.";
+        break;
+      default:
+        _errorMessage = bodyMessage;
+    }
+    notifyListeners();
+    return false;
+  }
+
+  /* MANEJO DE EXCEPCIONES */
+  bool _handleException(dynamic e) {
+    if (e is TimeoutException) {
+      _errorMessage = "Tiempo de espera agotado. Verifica tu conexión.";
+    } else if (e is SocketException) {
+      _errorMessage =
+          "No se pudo conectar al servidor. Asegúrate de que el backend esté corriendo.";
+    } else if (e is FormatException) {
+      _errorMessage = "Respuesta inválida del servidor.";
+    } else {
+      _errorMessage = "Error inesperado: $e";
+    }
+    notifyListeners();
+    return false;
+  }
+}
