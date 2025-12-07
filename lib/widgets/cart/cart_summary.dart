@@ -11,7 +11,6 @@ class CartSummary extends StatelessWidget {
   const CartSummary({super.key});
 
   Future<void> _onCheckout(BuildContext context, CartProvider cart) async {
-    // Mostrar loading
     showDialog(
       context: context,
       barrierDismissible: false,
@@ -33,21 +32,18 @@ class CartSummary extends StatelessWidget {
     );
 
     try {
-      // Confirmar pedido en el backend
       await cart.confirmarPedido();
 
-      // Generar PDF
-      final pdfPath = await saveOrderPdf(cart.items);
-      await Printing.layoutPdf(
-        onLayout: (_) async => File(pdfPath).readAsBytes(),
-      );
+      // Si luego quieres reactivar el PDF, descomenta esto:
+      // final pdfPath = await saveOrderPdf(cart.items);
+      // await Printing.layoutPdf(
+      //   onLayout: (_) async => File(pdfPath).readAsBytes(),
+      // );
 
-      // Cerrar loading
       if (context.mounted) {
         Navigator.pop(context);
       }
 
-      // Mostrar éxito
       if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
@@ -63,13 +59,8 @@ class CartSummary extends StatelessWidget {
         );
       }
     } catch (e) {
-      // Cerrar loading
       if (context.mounted) {
         Navigator.pop(context);
-      }
-
-      // Mostrar error
-      if (context.mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: Text("❌ Error: $e"),
@@ -109,7 +100,7 @@ class CartSummary extends StatelessWidget {
             style: TextStyle(
               fontSize: isTotal ? 20 : 16,
               fontWeight: FontWeight.bold,
-              color: isTotal ? Colors.orange : Colors.black87,
+              color: isTotal ? Colors.green : Colors.black87,
             ),
           ),
         ],
@@ -158,32 +149,29 @@ class CartSummary extends StatelessWidget {
               _summaryRow("Total a Pagar", cart.finalTotal, isTotal: true),
               const SizedBox(height: 20),
 
-              ElevatedButton.icon(
-                icon: const Icon(Icons.shopping_bag),
-                label: const Text(
-                  "Confirmar Pedido",
-                  style: TextStyle(fontSize: 18),
-                ),
-                onPressed: cart.finalTotal > 0
-                    ? () => _onCheckout(context, cart)
-                    : null,
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: Colors.orange,
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(double.infinity, 55),
-                  shape: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(15),
-                  ),
-                ),
-              ),
-
               if (cart.finalTotal > 0)
-                Padding(
-                  padding: const EdgeInsets.only(top: 8),
-                  child: Text(
-                    "Se registrará el pedido y generará un PDF",
-                    style: TextStyle(fontSize: 12, color: Colors.grey[600]),
-                  ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    ElevatedButton.icon(
+                      icon: const Icon(Icons.check_circle, color: Colors.white),
+                      label: const Text(
+                        "Confirmar Pedido",
+                        style: TextStyle(color: Colors.white),
+                      ),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: Colors.green,
+                        minimumSize: const Size.fromHeight(50),
+                      ),
+                      onPressed: () => _onCheckout(context, cart),
+                    ),
+                    const SizedBox(height: 8),
+                    const Text(
+                      "Se registrará el pedido y se generará un PDF",
+                      style: TextStyle(fontSize: 12, color: Colors.grey),
+                    ),
+                    const SizedBox(height: 8),
+                  ],
                 ),
             ],
           ),
@@ -194,7 +182,7 @@ class CartSummary extends StatelessWidget {
 }
 
 
-
+// // lib/widgets/cart/cart_summary.dart
 // import 'dart:io';
 // import 'package:flutter/material.dart';
 // import 'package:provider/provider.dart';
@@ -207,14 +195,37 @@ class CartSummary extends StatelessWidget {
 //   const CartSummary({super.key});
 
 //   Future<void> _onCheckout(BuildContext context, CartProvider cart) async {
-//     try {
-//       final pdfPath = await saveOrderPdf(cart.items);
+//     showDialog(
+//       context: context,
+//       barrierDismissible: false,
+//       builder: (context) => Center(
+//         child: Card(
+//           child: Padding(
+//             padding: const EdgeInsets.all(24),
+//             child: Column(
+//               mainAxisSize: MainAxisSize.min,
+//               children: const [
+//                 CircularProgressIndicator(),
+//                 SizedBox(height: 16),
+//                 Text('Procesando pedido...'),
+//               ],
+//             ),
+//           ),
+//         ),
+//       ),
+//     );
 
+//     try {
+//       await cart.confirmarPedido();
+
+//       final pdfPath = await saveOrderPdf(cart.items);
 //       await Printing.layoutPdf(
 //         onLayout: (_) async => File(pdfPath).readAsBytes(),
 //       );
 
-//       cart.clearCart();
+//       if (context.mounted) {
+//         Navigator.pop(context);
+//       }
 
 //       if (context.mounted) {
 //         ScaffoldMessenger.of(context).showSnackBar(
@@ -223,7 +234,7 @@ class CartSummary extends StatelessWidget {
 //               children: [
 //                 Icon(Icons.check_circle, color: Colors.white),
 //                 SizedBox(width: 8),
-//                 Text("Pedido confirmado y PDF generado"),
+//                 Text("✅ Pedido confirmado y registrado"),
 //               ],
 //             ),
 //             backgroundColor: Colors.green,
@@ -232,11 +243,9 @@ class CartSummary extends StatelessWidget {
 //       }
 //     } catch (e) {
 //       if (context.mounted) {
+//         Navigator.pop(context);
 //         ScaffoldMessenger.of(context).showSnackBar(
-//           SnackBar(
-//             content: Text("Ocurrió un error: $e"),
-//             backgroundColor: Colors.red,
-//           ),
+//           SnackBar(content: Text("❌ Error: $e"), backgroundColor: Colors.red),
 //         );
 //       }
 //     }
@@ -271,7 +280,7 @@ class CartSummary extends StatelessWidget {
 //             style: TextStyle(
 //               fontSize: isTotal ? 20 : 16,
 //               fontWeight: FontWeight.bold,
-//               color: isTotal ? Colors.orange : Colors.black87,
+//               color: isTotal ? Colors.green : Colors.black87,
 //             ),
 //           ),
 //         ],
@@ -320,31 +329,31 @@ class CartSummary extends StatelessWidget {
 //               _summaryRow("Total a Pagar", cart.finalTotal, isTotal: true),
 //               const SizedBox(height: 20),
 
-//               ElevatedButton.icon(
-//                 icon: const Icon(Icons.shopping_bag),
-//                 label: const Text(
-//                   "Confirmar Pedido",
-//                   style: TextStyle(fontSize: 18),
-//                 ),
-//                 onPressed: cart.finalTotal > 0
-//                     ? () => _onCheckout(context, cart)
-//                     : null,
-//                 style: ElevatedButton.styleFrom(
-//                   backgroundColor: Colors.orange,
-//                   foregroundColor: Colors.white,
-//                   minimumSize: const Size(double.infinity, 55),
-//                   shape: RoundedRectangleBorder(
-//                     borderRadius: BorderRadius.circular(15),
-//                   ),
-//                 ),
-//               ),
-
+//               // ✅ BOTÓN VERDE (reemplaza el naranja)
+//               // ElevatedButton.icon(
+//               //   icon: const Icon(Icons.check_circle),
+//               //   label: const Text(
+//               //     "Finalizar Compra",
+//               //     style: TextStyle(fontSize: 18),
+//               //   ),
+//               //   onPressed: cart.finalTotal > 0
+//               //       ? () => _onCheckout(context, cart)
+//               //       : null,
+//               //   style: ElevatedButton.styleFrom(
+//               //     backgroundColor: Colors.green,
+//               //     foregroundColor: Colors.white,
+//               //     minimumSize: const Size(double.infinity, 55),
+//               //     shape: RoundedRectangleBorder(
+//               //       borderRadius: BorderRadius.circular(15),
+//               //     ),
+//               //   ),
+//               // ),
 //               if (cart.finalTotal > 0)
 //                 Padding(
 //                   padding: const EdgeInsets.only(top: 8),
 //                   child: Text(
-//                     "Se generará un PDF con tu pedido",
-//                     style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+//                     "Se registrará el pedido y se generará un PDF",
+//                     style: TextStyle(fontSize: 12, color: Colors.grey),
 //                   ),
 //                 ),
 //             ],
