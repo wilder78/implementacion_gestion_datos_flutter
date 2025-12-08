@@ -1,12 +1,12 @@
+// lib/widgets/login/title_section.dart
 import 'package:flutter/material.dart';
 
 class TitleSection extends StatelessWidget {
-  const TitleSection({super.key});
+  final bool isDark;
+  const TitleSection({super.key, required this.isDark});
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-
     return Column(
       children: [
         Text(
