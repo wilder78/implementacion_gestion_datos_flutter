@@ -9,7 +9,6 @@ class CartListHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Usamos Consumer si solo necesitamos leer el CartProvider aquí
     return Consumer<CartProvider>(
       builder: (context, cart, child) {
         return Padding(

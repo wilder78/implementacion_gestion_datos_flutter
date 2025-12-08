@@ -1,5 +1,5 @@
 class UserModel {
-  final String idUsuario;  // ✅ String, no String?
+  final String idUsuario;
   final String nombre;
   final String email;
   final int idEstado;
@@ -19,7 +19,6 @@ class UserModel {
 
   factory UserModel.fromJson(Map<String, dynamic> json) {
     return UserModel(
-      // 🔧 IMPORTANTE: Convertir a String si viene como int
       idUsuario: json['idUsuario']?.toString() ?? '',
       nombre: json['nombre'] ?? '',
       email: json['email'] ?? '',

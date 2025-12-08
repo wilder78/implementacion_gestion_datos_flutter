@@ -1,18 +1,17 @@
 // lib/services/api_client.dart
 import 'dart:convert';
 import 'package:http/http.dart' as http;
-import '../providers/auth_provider.dart'; // Para obtener el token
+import '../providers/auth_provider.dart'; 
 
 class ApiClient {
   final AuthProvider _authProvider;
-  final String _baseUrl = 'http://10.0.2.2:8080/api'; // URL base de tu backend
+  final String _baseUrl = 'http://10.0.2.2:8080/api'; 
 
   ApiClient(this._authProvider);
 
   Map<String, String> get _baseHeaders => {
     "Content-Type": "application/json",
     "Accept": "application/json",
-    // Incluir el token SOLO si el usuario está logueado
     if (_authProvider.userToken != null) 
       "Authorization": "Bearer ${_authProvider.userToken!}",
   };
@@ -33,6 +32,4 @@ class ApiClient {
       body: body != null ? jsonEncode(body) : null,
     );
   }
-  
-  // Implementar put y delete de manera similar
 }

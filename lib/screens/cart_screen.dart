@@ -13,7 +13,6 @@ import '../widgets/cart/cart_list_header.dart';
 class CartScreen extends StatelessWidget {
   const CartScreen({super.key});
 
-  // Los métodos fueron movidos a otros widgets
 
   @override
   Widget build(BuildContext context) {
@@ -26,7 +25,6 @@ class CartScreen extends StatelessWidget {
           ? const EmptyCartMessage()
           : Column(
               children: [
-                // Ya no usamos const aquí
                 CartListHeader(),
 
                 // Lista de ítems
@@ -39,7 +37,6 @@ class CartScreen extends StatelessWidget {
                   ),
                 ),
 
-                // Resumen con botón verde
                 const CartSummary(),
               ],
             ),
