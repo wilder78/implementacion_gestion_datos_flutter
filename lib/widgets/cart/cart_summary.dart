@@ -11,60 +11,175 @@ class CartSummary extends StatelessWidget {
   const CartSummary({super.key});
 
   Future<void> _onCheckout(BuildContext context, CartProvider cart) async {
+    // Validación inicial
+    if (cart.items.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text("❌ El carrito está vacío"),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    // Guardar el NavigatorState antes de mostrar el diálogo
+    final navigator = Navigator.of(context);
+    final scaffoldMessenger = ScaffoldMessenger.of(context);
+
+    // Mostrar diálogo de carga
     showDialog(
       context: context,
       barrierDismissible: false,
-      builder: (context) => Center(
-        child: Card(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: const [
-                CircularProgressIndicator(),
-                SizedBox(height: 16),
-                Text('Procesando pedido...'),
-              ],
+      builder: (dialogContext) {
+        return const Center(
+          child: Card(
+            child: Padding(
+              padding: EdgeInsets.all(24),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircularProgressIndicator(),
+                  SizedBox(height: 16),
+                  Text('Procesando pedido...'),
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
 
     try {
-      await cart.confirmarPedido();
+      // 1. Guardar items antes de confirmar
+      final itemsParaPdf = List<Map<String, dynamic>>.from(cart.items);
+      print('🛒 Items guardados: ${itemsParaPdf.length}');
 
-      // Si luego quieres reactivar el PDF, descomenta esto:
-      // final pdfPath = await saveOrderPdf(cart.items);
-      // await Printing.layoutPdf(
-      //   onLayout: (_) async => File(pdfPath).readAsBytes(),
-      // );
+      // 2. Confirmar pedido
+      print('📤 Confirmando pedido...');
+      final resultado = await cart.confirmarPedido();
+      print('✅ Pedido confirmado: $resultado');
 
-      if (context.mounted) {
-        Navigator.pop(context);
+      // 3. Generar PDF
+      print('📄 Generando PDF...');
+      final pdfPath = await saveOrderPdf(itemsParaPdf);
+      print('✅ PDF generado: $pdfPath');
+
+      // 4. CERRAR DIÁLOGO usando el navigator guardado
+      print('🔄 Cerrando diálogo...');
+      navigator.pop();
+      print('✅ Diálogo cerrado');
+      
+      // Esperar para asegurar que se cerró
+      await Future.delayed(const Duration(milliseconds: 500));
+
+      // 5. Mostrar PDF
+      print('🖨️ Mostrando PDF...');
+      try {
+        await Printing.layoutPdf(
+          onLayout: (_) async {
+            final bytes = await File(pdfPath).readAsBytes();
+            print('📄 PDF cargado: ${bytes.length} bytes');
+            return bytes;
+          },
+        );
+        print('✅ PDF mostrado');
+      } catch (pdfError) {
+        print('⚠️ Error al mostrar PDF: $pdfError');
       }
 
-      if (context.mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Row(
+      // 6. Mostrar mensaje de éxito
+      scaffoldMessenger.showSnackBar(
+        const SnackBar(
+          content: Row(
+            children: [
+              Icon(Icons.check_circle, color: Colors.white),
+              SizedBox(width: 8),
+              Text("✅ Pedido confirmado y registrado"),
+            ],
+          ),
+          backgroundColor: Colors.green,
+          duration: Duration(seconds: 3),
+        ),
+      );
+    } catch (e, stackTrace) {
+      print('❌ ERROR EN CHECKOUT:');
+      print('Error: $e');
+      print('StackTrace: $stackTrace');
+
+      // Cerrar diálogo
+      try {
+        print('🔄 Cerrando diálogo (error)...');
+        navigator.pop();
+        print('✅ Diálogo cerrado después de error');
+      } catch (navError) {
+        print('⚠️ Error al cerrar diálogo: $navError');
+      }
+
+      await Future.delayed(const Duration(milliseconds: 100));
+      
+      // Detectar error de autenticación
+      final errorMessage = e.toString();
+      final isAuthError = errorMessage.contains('Token inválido') || 
+                          errorMessage.contains('expirado') ||
+                          errorMessage.contains('Sesión expirada');
+      
+      if (isAuthError) {
+        scaffoldMessenger.showSnackBar(
+          SnackBar(
+            content: const Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(Icons.check_circle, color: Colors.white),
-                SizedBox(width: 8),
-                Text("✅ Pedido confirmado y registrado"),
+                Row(
+                  children: [
+                    Icon(Icons.warning, color: Colors.white),
+                    SizedBox(width: 8),
+                    Text(
+                      "Sesión expirada",
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 4),
+                Text("Por favor inicia sesión nuevamente"),
               ],
             ),
-            backgroundColor: Colors.green,
+            backgroundColor: Colors.orange,
+            duration: const Duration(seconds: 4),
+            action: SnackBarAction(
+              label: 'Ir a Login',
+              textColor: Colors.white,
+              onPressed: () {
+                Navigator.of(context).pushNamedAndRemoveUntil(
+                  '/login',
+                  (route) => false,
+                );
+              },
+            ),
           ),
         );
-      }
-    } catch (e) {
-      if (context.mounted) {
-        Navigator.pop(context);
-        ScaffoldMessenger.of(context).showSnackBar(
+      } else {
+        scaffoldMessenger.showSnackBar(
           SnackBar(
-            content: Text("❌ Error: $e"),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  "❌ Error al procesar pedido",
+                  style: TextStyle(fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(errorMessage),
+              ],
+            ),
             backgroundColor: Colors.red,
+            duration: const Duration(seconds: 5),
+            action: SnackBarAction(
+              label: 'Reintentar',
+              textColor: Colors.white,
+              onPressed: () => _onCheckout(context, cart),
+            ),
           ),
         );
       }
@@ -180,7 +295,6 @@ class CartSummary extends StatelessWidget {
     );
   }
 }
-
 
 // // lib/widgets/cart/cart_summary.dart
 // import 'dart:io';
