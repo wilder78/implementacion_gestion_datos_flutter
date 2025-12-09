@@ -1,4 +1,6 @@
+import 'dart:convert';
 import 'package:flutter/material.dart';
+import 'package:http/http.dart' as http;
 import 'package:implementacion_gestion_datos_flutter/widgets/register_users/register_header.dart';
 import 'package:implementacion_gestion_datos_flutter/widgets/register_users/register_text_field.dart';
 import 'package:implementacion_gestion_datos_flutter/widgets/register_users/register_button.dart';
@@ -22,8 +24,86 @@ class _RegisterScreenState extends State<RegisterScreen> {
   bool _obscureConfirm = true;
   bool _isLoading = false;
 
+  // URL de tu API
+  final String _baseUrl = 'http://10.0.2.2:8080/api/users';
+
   Future<void> _registerUser() async {
-    // tu lógica de registro aquí
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _isLoading = true);
+
+    try {
+      final String nombre = nameController.text.trim();
+      final String email = emailController.text.trim();
+      final String password = passwordController.text.trim();
+
+      final body = jsonEncode({
+        "nombre": nombre,
+        "email": email,
+        "password": password,
+        "idEstado": 1,
+      });
+
+      final response = await http.post(
+        Uri.parse(_baseUrl),
+        headers: {
+          "Content-Type": "application/json",
+          "Accept": "application/json",
+        },
+        body: body,
+      );
+
+      if (!mounted) return;
+
+      if (response.statusCode == 201) {
+        // Usuario creado
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text("✅ Registro exitoso"),
+            backgroundColor: Colors.green,
+          ),
+        );
+        Navigator.pop(context);
+      } else if (response.statusCode == 409) {
+        // Email ya registrado
+        final data = jsonDecode(response.body);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(data['error'] ?? "El email ya está registrado."),
+            backgroundColor: Colors.red,
+          ),
+        );
+      } else {
+        final data = jsonDecode(response.body);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text("❌ Error: ${data['error'] ?? 'No se pudo registrar.'}"),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text("❌ Error al registrar: $e"),
+          backgroundColor: Colors.red,
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
+    }
+  }
+
+  @override
+  void dispose() {
+    nameController.dispose();
+    emailController.dispose();
+    passwordController.dispose();
+    confirmPasswordController.dispose();
+    super.dispose();
   }
 
   @override
@@ -97,7 +177,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
   }
 }
-
 
 
 // import 'dart:convert';
