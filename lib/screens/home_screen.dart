@@ -1,5 +1,6 @@
-import 'package:flutter/material.dart';
+// lib/screens/cart_screen.dart
 
+import 'package:flutter/material.dart';
 import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/home_app_bar.dart';
 import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/home_search_bar.dart';
 import 'package:implementacion_gestion_datos_flutter/widgets/widgets_home/home_promo_banner.dart';

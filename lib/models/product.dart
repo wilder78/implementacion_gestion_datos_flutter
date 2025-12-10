@@ -1,3 +1,4 @@
+// lib/models/order_item.dart
 class Product {
   final String idProducto;
   final String nombre;

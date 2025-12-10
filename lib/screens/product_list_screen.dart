@@ -1,8 +1,6 @@
-// screens/product_list_screen.dart
-
-import 'dart:convert';
+// lib/screens/product_list_screen.dart
 import 'package:flutter/material.dart';
-import 'package:http/http.dart' as http;
+import '../services/product_service.dart';
 
 import '../widgets/widgets_home/home_app_bar.dart';
 import '../widgets/widgets_home/home_bottom_nav.dart';
@@ -16,130 +14,13 @@ class ProductListScreen extends StatelessWidget {
   final String filterType;
   final String filterValue;
 
-  static const String _apiUrl = 'http://10.0.2.2:8080/api/products';
-
   const ProductListScreen({
     super.key,
     required this.filterType,
     required this.filterValue,
   });
 
-  Future<List<Map<String, dynamic>>> _fetchProducts() async {
-    try {
-      final response = await http.get(Uri.parse(_apiUrl));
-
-      if (response.statusCode != 200) {
-        throw Exception('Error HTTP ${response.statusCode}');
-      }
-
-      final jsonData = json.decode(response.body);
-
-      List<dynamic> productsList = [];
-
-      if (jsonData is List) {
-        productsList = jsonData;
-      } else if (jsonData is Map) {
-        const possibleKeys = ['products', 'data', 'items', 'productos'];
-        for (final key in possibleKeys) {
-          if (jsonData.containsKey(key) && jsonData[key] is List) {
-            productsList = jsonData[key];
-            break;
-          }
-        }
-      }
-
-      if (productsList.isEmpty) {
-        return [];
-      }
-
-      return productsList
-          .where((item) => item is Map<String, dynamic>)
-          .map((item) => _normalizeProduct(item as Map<String, dynamic>))
-          .toList();
-    } catch (e) {
-      rethrow;
-    }
-  }
-
-  Map<String, dynamic> _normalizeProduct(Map<String, dynamic> product) {
-    String extractName() {
-      const nameKeys = ['nombreProducto', 'nombre', 'name', 'productName'];
-
-      for (final key in nameKeys) {
-        final value = product[key];
-        if (value != null && value.toString().trim().isNotEmpty) {
-          return value.toString().trim();
-        }
-      }
-      return 'Producto sin nombre';
-    }
-
-    String extractCategory() {
-      if (product['categoria'] is Map) {
-        final categoria = product['categoria'] as Map;
-        const catKeys = ['nombreCategoria', 'name', 'nombre'];
-
-        for (final key in catKeys) {
-          final value = categoria[key];
-          if (value != null && value.toString().trim().isNotEmpty) {
-            return value.toString().trim();
-          }
-        }
-      }
-
-      final tipoProducto = product['tipoProducto'];
-      if (tipoProducto != null && tipoProducto.toString().trim().isNotEmpty) {
-        return tipoProducto.toString().trim();
-      }
-
-      return '';
-    }
-
-    String extractPrice(String priceKey, [String fallback = '0.00']) {
-      final value = product[priceKey];
-
-      if (value == null) return fallback;
-      if (value is num) return value.toStringAsFixed(2);
-
-      if (value is String) {
-        final parsed = double.tryParse(value);
-        return parsed?.toStringAsFixed(2) ?? fallback;
-      }
-
-      return fallback;
-    }
-
-    final nombre = extractName();
-    final categoria = extractCategory();
-
-    return {
-      'idProducto': product['idProducto']?.toString() ?? '0',
-      'nombreProducto': nombre,
-      'nombre': nombre,
-      'descripcion': product['descripcion']?.toString() ??
-          product['description']?.toString() ??
-          '',
-      'precioVenta': extractPrice('precioVenta', '0.00'),
-      'precio': extractPrice('precioVenta', '0.00'),
-      'precioCompra': extractPrice('precioCompra', '0.00'),
-      'imagen': product['imagen']?.toString() ??
-          product['image']?.toString() ??
-          '',
-      'stock':
-          (product['stock'] is num) ? (product['stock'] as num).toInt() : 0,
-      'categoria': product['categoria'],
-      'tipoProducto': categoria,
-      'modeloMoto': product['modelosMoto']?.toString() ??
-          product['modelo']?.toString() ??
-          '',
-      'marcaRepuesto': product['marcaRepuesto']?.toString() ??
-          product['marca']?.toString() ??
-          '',
-      'detalles': product['detalles']?.toString() ?? '',
-      'medidaEstandar': product['medidaEstandar']?.toString() ?? '',
-    };
-  }
-
+  // 🔹 Normaliza texto para comparar categorías
   String _normalizeText(String text) {
     return text
         .toLowerCase()
@@ -152,13 +33,12 @@ class ProductListScreen extends StatelessWidget {
         .replaceAll('ñ', 'n');
   }
 
+  // 🔹 Filtra productos por categoría
   List<Map<String, dynamic>> _filterByCategory(
     List<Map<String, dynamic>> products,
     String categoryFilter,
   ) {
-    if (categoryFilter.isEmpty) {
-      return products;
-    }
+    if (categoryFilter.isEmpty) return products;
 
     final cleanFilter = _normalizeText(categoryFilter);
 
@@ -167,14 +47,10 @@ class ProductListScreen extends StatelessWidget {
       'repuestos': ['repuesto', 'repuestos', 'parte', 'partes'],
       'freno': ['freno', 'frenos'],
       'frenos': ['freno', 'frenos'],
-      'transmision': ['transmision', 'transmision'],
-      'transmision': ['transmision', 'transmision'],
-      'electrico': ['electrico', 'electrico', 'electricos', 'electricos'],
-      'electricos': ['electrico', 'electrico', 'electricos', 'electricos'],
+      'transmision': ['transmision'],
+      'electrico': ['electrico', 'electricos'],
       'lubricante': ['lubricante', 'lubricantes'],
-      'lubricantes': ['lubricante', 'lubricantes'],
       'accesorio': ['accesorio', 'accesorios'],
-      'accesorios': ['accesorio', 'accesorios'],
     };
 
     final targetCategories = categoryVariations[cleanFilter] ?? [cleanFilter];
@@ -193,6 +69,9 @@ class ProductListScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // Instancia del servicio dentro de build
+    final productService = ProductService();
+
     return Scaffold(
       appBar: const HomeAppBar(userName: "Invitado"),
       bottomNavigationBar: const HomeBottomNav(),
@@ -201,25 +80,20 @@ class ProductListScreen extends StatelessWidget {
           const HomeCategories(),
           Expanded(
             child: FutureBuilder<List<Map<String, dynamic>>>(
-              future: _fetchProducts(),
+              future: productService.fetchProducts(),
               builder: (context, snapshot) {
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const LoadingView();
                 }
-
                 if (snapshot.hasError) {
                   return ErrorView(error: snapshot.error.toString());
                 }
-
                 if (!snapshot.hasData || snapshot.data!.isEmpty) {
                   return EmptyProductsView(filterValue: filterValue);
                 }
 
                 final allProducts = snapshot.data!;
-                final filteredProducts = _filterByCategory(
-                  allProducts,
-                  filterValue,
-                );
+                final filteredProducts = _filterByCategory(allProducts, filterValue);
 
                 if (filteredProducts.isEmpty) {
                   return EmptyProductsView(filterValue: filterValue);
@@ -263,85 +137,60 @@ class ProductListScreen extends StatelessWidget {
 //   });
 
 //   Future<List<Map<String, dynamic>>> _fetchProducts() async {
-//     debugPrint('🌐 Solicitando productos de: $_apiUrl');
-    
 //     try {
 //       final response = await http.get(Uri.parse(_apiUrl));
-      
+
 //       if (response.statusCode != 200) {
-//         throw Exception('Error HTTP ${response.statusCode}: ${response.body}');
+//         throw Exception('Error HTTP ${response.statusCode}');
 //       }
 
 //       final jsonData = json.decode(response.body);
-//       debugPrint('✅ Respuesta JSON recibida, tipo: ${jsonData.runtimeType}');
 
 //       List<dynamic> productsList = [];
 
-//       // Manejar diferentes estructuras de respuesta
 //       if (jsonData is List) {
 //         productsList = jsonData;
-//         debugPrint('📋 Lista directa con ${productsList.length} productos');
 //       } else if (jsonData is Map) {
 //         const possibleKeys = ['products', 'data', 'items', 'productos'];
 //         for (final key in possibleKeys) {
 //           if (jsonData.containsKey(key) && jsonData[key] is List) {
 //             productsList = jsonData[key];
-//             debugPrint('📋 Lista encontrada en key "$key" con ${productsList.length} productos');
 //             break;
 //           }
 //         }
 //       }
 
 //       if (productsList.isEmpty) {
-//         debugPrint('⚠️ La API devolvió una lista vacía');
 //         return [];
 //       }
 
-//       // Normalizar todos los productos
-//       final normalized = productsList
+//       return productsList
 //           .where((item) => item is Map<String, dynamic>)
 //           .map((item) => _normalizeProduct(item as Map<String, dynamic>))
 //           .toList();
-
-//       debugPrint('✅ Total productos normalizados: ${normalized.length}');
-      
-//       // Mostrar categorías únicas
-//       final uniqueCategories = normalized
-//           .map((p) => p['tipoProducto'] as String)
-//           .where((cat) => cat.isNotEmpty)
-//           .toSet()
-//           .toList();
-//       debugPrint('📂 Categorías encontradas: $uniqueCategories');
-
-//       return normalized;
-
 //     } catch (e) {
-//       debugPrint('❌ Error al cargar productos: $e');
 //       rethrow;
 //     }
 //   }
 
 //   Map<String, dynamic> _normalizeProduct(Map<String, dynamic> product) {
-//     // Extraer nombre
 //     String extractName() {
 //       const nameKeys = ['nombreProducto', 'nombre', 'name', 'productName'];
-      
+
 //       for (final key in nameKeys) {
 //         final value = product[key];
 //         if (value != null && value.toString().trim().isNotEmpty) {
 //           return value.toString().trim();
 //         }
 //       }
-      
 //       return 'Producto sin nombre';
 //     }
 
-//     // Extraer categoría
 //     String extractCategory() {
 //       if (product['categoria'] is Map) {
 //         final categoria = product['categoria'] as Map;
 //         const catKeys = ['nombreCategoria', 'name', 'nombre'];
-        
+
 //         for (final key in catKeys) {
 //           final value = categoria[key];
 //           if (value != null && value.toString().trim().isNotEmpty) {
@@ -349,31 +198,26 @@ class ProductListScreen extends StatelessWidget {
 //           }
 //         }
 //       }
-      
-//       // Fallback a tipoProducto si existe
+
 //       final tipoProducto = product['tipoProducto'];
 //       if (tipoProducto != null && tipoProducto.toString().trim().isNotEmpty) {
 //         return tipoProducto.toString().trim();
 //       }
-      
+
 //       return '';
 //     }
 
-//     // Extraer precio
 //     String extractPrice(String priceKey, [String fallback = '0.00']) {
 //       final value = product[priceKey];
-      
+
 //       if (value == null) return fallback;
-      
-//       if (value is num) {
-//         return value.toStringAsFixed(2);
-//       }
-      
+//       if (value is num) return value.toStringAsFixed(2);
+
 //       if (value is String) {
 //         final parsed = double.tryParse(value);
 //         return parsed?.toStringAsFixed(2) ?? fallback;
 //       }
-      
+
 //       return fallback;
 //     }
 
@@ -384,20 +228,25 @@ class ProductListScreen extends StatelessWidget {
 //       'idProducto': product['idProducto']?.toString() ?? '0',
 //       'nombreProducto': nombre,
 //       'nombre': nombre,
-//       'descripcion': product['descripcion']?.toString() ?? 
-//                     product['description']?.toString() ?? '',
+//       'descripcion': product['descripcion']?.toString() ??
+//           product['description']?.toString() ??
+//           '',
 //       'precioVenta': extractPrice('precioVenta', '0.00'),
 //       'precio': extractPrice('precioVenta', '0.00'),
 //       'precioCompra': extractPrice('precioCompra', '0.00'),
-//       'imagen': product['imagen']?.toString() ?? 
-//                product['image']?.toString() ?? '',
-//       'stock': (product['stock'] is num) ? (product['stock'] as num).toInt() : 0,
+//       'imagen': product['imagen']?.toString() ??
+//           product['image']?.toString() ??
+//           '',
+//       'stock':
+//           (product['stock'] is num) ? (product['stock'] as num).toInt() : 0,
 //       'categoria': product['categoria'],
 //       'tipoProducto': categoria,
-//       'modeloMoto': product['modelosMoto']?.toString() ?? 
-//                    product['modelo']?.toString() ?? '',
-//       'marcaRepuesto': product['marcaRepuesto']?.toString() ?? 
-//                       product['marca']?.toString() ?? '',
+//       'modeloMoto': product['modelosMoto']?.toString() ??
+//           product['modelo']?.toString() ??
+//           '',
+//       'marcaRepuesto': product['marcaRepuesto']?.toString() ??
+//           product['marca']?.toString() ??
+//           '',
 //       'detalles': product['detalles']?.toString() ?? '',
 //       'medidaEstandar': product['medidaEstandar']?.toString() ?? '',
 //     };
@@ -420,27 +269,20 @@ class ProductListScreen extends StatelessWidget {
 //     String categoryFilter,
 //   ) {
 //     if (categoryFilter.isEmpty) {
-//       debugPrint('⚠️ Filtro vacío, mostrando todos los productos');
 //       return products;
 //     }
 
 //     final cleanFilter = _normalizeText(categoryFilter);
-//     debugPrint('\n🔍 ===== FILTRANDO PRODUCTOS =====');
-//     debugPrint('🔍 Filtro solicitado: "$categoryFilter" → normalizado: "$cleanFilter"');
-//     debugPrint('🔍 Total productos antes del filtro: ${products.length}');
-    
-//     // Mapeo de categorías con variaciones
+
 //     final categoryVariations = {
 //       'repuesto': ['repuesto', 'repuestos', 'parte', 'partes'],
 //       'repuestos': ['repuesto', 'repuestos', 'parte', 'partes'],
 //       'freno': ['freno', 'frenos'],
 //       'frenos': ['freno', 'frenos'],
 //       'transmision': ['transmision', 'transmision'],
-//       'transmisión': ['transmision', 'transmision'],
+//       'transmision': ['transmision', 'transmision'],
 //       'electrico': ['electrico', 'electrico', 'electricos', 'electricos'],
-//       'eléctrico': ['electrico', 'electrico', 'electricos', 'electricos'],
 //       'electricos': ['electrico', 'electrico', 'electricos', 'electricos'],
-//       'eléctricos': ['electrico', 'electrico', 'electricos', 'electricos'],
 //       'lubricante': ['lubricante', 'lubricantes'],
 //       'lubricantes': ['lubricante', 'lubricantes'],
 //       'accesorio': ['accesorio', 'accesorios'],
@@ -448,28 +290,17 @@ class ProductListScreen extends StatelessWidget {
 //     };
 
 //     final targetCategories = categoryVariations[cleanFilter] ?? [cleanFilter];
-//     debugPrint('🎯 Buscando coincidencias con: $targetCategories');
-    
-//     final filtered = products.where((product) {
+
+//     return products.where((product) {
 //       final productCategory = product['tipoProducto'] ?? '';
 //       final cleanProductCategory = _normalizeText(productCategory);
-      
-//       // Debug cada producto
-//       final matches = targetCategories.any((target) => 
-//         cleanProductCategory.contains(target) || target.contains(cleanProductCategory)
-//       );
-      
-//       if (matches) {
-//         debugPrint('  ✅ ${product['nombreProducto']} → Categoría: "$productCategory"');
-//       }
-      
-//       return matches;
-//     }).toList();
 
-//     debugPrint('✅ Total productos filtrados: ${filtered.length}');
-//     debugPrint('🔍 ===== FIN FILTRO =====\n');
-    
-//     return filtered;
+//       return targetCategories.any(
+//         (target) =>
+//             cleanProductCategory.contains(target) ||
+//             target.contains(cleanProductCategory),
+//       );
+//     }).toList();
 //   }
 
 //   @override
@@ -484,42 +315,26 @@ class ProductListScreen extends StatelessWidget {
 //             child: FutureBuilder<List<Map<String, dynamic>>>(
 //               future: _fetchProducts(),
 //               builder: (context, snapshot) {
-//                 // Mostrar estado de carga
 //                 if (snapshot.connectionState == ConnectionState.waiting) {
 //                   return const LoadingView();
 //                 }
 
-//                 // Manejar errores
 //                 if (snapshot.hasError) {
-//                   debugPrint('❌ Error en FutureBuilder: ${snapshot.error}');
 //                   return ErrorView(error: snapshot.error.toString());
 //                 }
 
-//                 // Verificar datos
 //                 if (!snapshot.hasData || snapshot.data!.isEmpty) {
-//                   debugPrint('ℹ️ No hay datos disponibles');
 //                   return EmptyProductsView(filterValue: filterValue);
 //                 }
 
 //                 final allProducts = snapshot.data!;
-//                 debugPrint('\n📦 Total productos cargados: ${allProducts.length}');
-
-//                 // Aplicar filtro
 //                 final filteredProducts = _filterByCategory(
-//                   allProducts, 
-//                   filterValue
+//                   allProducts,
+//                   filterValue,
 //                 );
 
 //                 if (filteredProducts.isEmpty) {
-//                   debugPrint('⚠️ No se encontraron productos para la categoría "$filterValue"');
 //                   return EmptyProductsView(filterValue: filterValue);
-//                 }
-
-//                 // Debug de los primeros 3 productos filtrados
-//                 debugPrint('\n🎯 Primeros productos a mostrar:');
-//                 for (int i = 0; i < (filteredProducts.length < 3 ? filteredProducts.length : 3); i++) {
-//                   final p = filteredProducts[i];
-//                   debugPrint('   ${i + 1}. "${p['nombreProducto']}" - \$${p['precioVenta']} - Cat: ${p['tipoProducto']}');
 //                 }
 
 //                 return ProductGrid(products: filteredProducts);
@@ -531,4 +346,3 @@ class ProductListScreen extends StatelessWidget {
 //     );
 //   }
 // }
-

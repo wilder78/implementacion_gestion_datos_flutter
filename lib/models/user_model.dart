@@ -1,3 +1,4 @@
+// lib/models/user_model.dart
 class UserModel {
   final String idUsuario;
   final String nombre;
@@ -42,7 +43,7 @@ class UserModel {
   }
 }
 
-// // lib/models/user_model.dart
+// lib/models/user_model.dart
 
 // class UserModel {
 //   // Cambiado a String si tu backend lo devuelve como UUID o String

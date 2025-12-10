@@ -1,3 +1,4 @@
+// lib/providers/auth_provider.dart
 import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
