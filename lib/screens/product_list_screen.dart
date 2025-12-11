@@ -44,9 +44,7 @@ class ProductListScreen extends StatelessWidget {
 
     final categoryVariations = {
       'repuesto': ['repuesto', 'repuestos', 'parte', 'partes'],
-      'repuestos': ['repuesto', 'repuestos', 'parte', 'partes'],
       'freno': ['freno', 'frenos'],
-      'frenos': ['freno', 'frenos'],
       'transmision': ['transmision'],
       'electrico': ['electrico', 'electricos'],
       'lubricante': ['lubricante', 'lubricantes'],
@@ -67,13 +65,38 @@ class ProductListScreen extends StatelessWidget {
     }).toList();
   }
 
+  // 🔹 Aplica filtro según tipo (categoría o estado)
+  List<Map<String, dynamic>> _applyFilter(
+    List<Map<String, dynamic>> products,
+    String filterType,
+    String filterValue,
+  ) {
+    if (filterType == 'estado') {
+      return products
+          .where(
+            (p) =>
+                p['estado']?.toString().toLowerCase() ==
+                filterValue.toLowerCase(),
+          )
+          .toList();
+    } else if (filterType == 'category') {
+      return _filterByCategory(products, filterValue);
+    }
+    return products; // si es 'all' u otro caso
+  }
+
   @override
   Widget build(BuildContext context) {
-    // Instancia del servicio dentro de build
     final productService = ProductService();
 
     return Scaffold(
-      appBar: const HomeAppBar(userName: "Invitado"),
+      appBar: AppBar(
+        title: Text(
+          filterType == 'estado' && filterValue.toLowerCase() == 'nuevo'
+              ? 'Productos Nuevos'
+              : 'Productos',
+        ),
+      ),
       bottomNavigationBar: const HomeBottomNav(),
       body: Column(
         children: [
@@ -93,7 +116,11 @@ class ProductListScreen extends StatelessWidget {
                 }
 
                 final allProducts = snapshot.data!;
-                final filteredProducts = _filterByCategory(allProducts, filterValue);
+                final filteredProducts = _applyFilter(
+                  allProducts,
+                  filterType,
+                  filterValue,
+                );
 
                 if (filteredProducts.isEmpty) {
                   return EmptyProductsView(filterValue: filterValue);
@@ -108,7 +135,6 @@ class ProductListScreen extends StatelessWidget {
     );
   }
 }
-
 
 // // screens/product_list_screen.dart
 
